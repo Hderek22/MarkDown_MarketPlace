@@ -1,10 +1,12 @@
 /**
- * One-time setup: create the store and buyer TESTNET accounts from the operator account.
+ * One-time setup on TESTNET, from the operator account:
+ * - Creates the store, buyer and MarkDown Marketplace (fee) accounts.
+ * - Creates the order-book HCS topic (ORDERBOOK_TOPIC_ID): any of those accounts may post; operator is admin.
  *
  * - Generates an ECDSA key per account, creates and funds the account.
  * - Unlimited automatic token associations, so lot tokens can be received without an associate step.
  * - Writes the new IDs and keys into .env.local. Private keys are never printed.
- * - Skips any role whose account ID in .env.local is already real (safe to re-run).
+ * - Skips any role or topic already set in .env.local (safe to re-run).
  *
  * Run: npx tsx scripts/setup-accounts.ts
  */
@@ -15,7 +17,9 @@ import {
   AccountId,
   Client,
   Hbar,
+  KeyList,
   PrivateKey,
+  TopicCreateTransaction,
 } from "@hiero-ledger/sdk";
 
 const ENV_PATH = ".env.local";
@@ -24,7 +28,11 @@ config({ path: ENV_PATH, quiet: true });
 const ROLES = [
   { prefix: "STORE", label: "Store (seller)", hbar: 20 },
   { prefix: "BUYER", label: "Buyer (restaurant)", hbar: 100 },
+  { prefix: "MARKET", label: "MarkDown Marketplace (3% fee)", hbar: 10 },
 ] as const;
+
+// Roles allowed to post to the order-book topic.
+const TOPIC_POSTERS = ["STORE", "BUYER", "MARKET"] as const;
 
 const ACCOUNT_ID_RE = /^0\.0\.\d+$/;
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
@@ -61,8 +69,9 @@ async function main() {
 
   try {
     const todo = ROLES.filter((r) => !ACCOUNT_ID_RE.test(process.env[`${r.prefix}_ACCOUNT_ID`] ?? ""));
-    if (todo.length === 0) {
-      console.log("Store and buyer accounts already set in .env.local. Nothing to do.");
+    const needTopic = !ACCOUNT_ID_RE.test(process.env.ORDERBOOK_TOPIC_ID ?? "");
+    if (todo.length === 0 && !needTopic) {
+      console.log("Accounts and order-book topic already set in .env.local. Nothing to do.");
       return;
     }
 
@@ -87,6 +96,7 @@ async function main() {
       ).getReceipt(client);
 
       const accountId = receipt.accountId!.toString();
+      process.env[`${role.prefix}_PRIVATE_KEY`] = key.toStringRaw(); // for the topic step below
       envText = setEnvLine(envText, `${role.prefix}_ACCOUNT_ID`, accountId);
       envText = setEnvLine(envText, `${role.prefix}_PRIVATE_KEY`, key.toStringRaw().replace(/^(?!0x)/, "0x"));
       writeFileSync(ENV_PATH, envText); // save after each account so a later failure loses nothing
@@ -97,7 +107,26 @@ async function main() {
       );
     }
 
-    console.log(`Saved IDs and keys to ${ENV_PATH} (keys not printed).`);
+    if (needTopic) {
+      const posters = new KeyList(
+        TOPIC_POSTERS.map((p) => PrivateKey.fromStringECDSA(process.env[`${p}_PRIVATE_KEY`]!).publicKey),
+        1, // any one of them may post
+      );
+      const topicId = (
+        await (
+          await new TopicCreateTransaction()
+            .setTopicMemo("MarkDown Marketplace order book")
+            .setAdminKey(client.operatorPublicKey!)
+            .setSubmitKey(posters)
+            .execute(client)
+        ).getReceipt(client)
+      ).topicId!.toString();
+      envText = setEnvLine(envText, "ORDERBOOK_TOPIC_ID", topicId);
+      writeFileSync(ENV_PATH, envText);
+      console.log(`Order-book topic: ${topicId}  https://hashscan.io/testnet/topic/${topicId}`);
+    }
+
+    console.log(`Saved to ${ENV_PATH} (keys not printed).`);
   } finally {
     client.close();
   }
