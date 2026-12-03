@@ -22,6 +22,11 @@ function requireEnv(name: string): string {
 }
 
 /** Account ID and private key for a role. HEDERA is the operator that pays fees. */
+/** Just the account ID (no private key needed), e.g. the fee account the server only pays into. */
+export function accountId(role: Role): AccountId {
+  return AccountId.fromString(requireEnv(`${role}_ACCOUNT_ID`));
+}
+
 export function account(role: Role): Account {
   const raw = requireEnv(`${role}_PRIVATE_KEY`);
   // The operator's key type comes from HEDERA_KEY_TYPE; store and buyer keys are always ECDSA (setup script).

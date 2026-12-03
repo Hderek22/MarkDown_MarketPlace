@@ -5,7 +5,7 @@
  */
 import { BUYERS, type BuyerProfile, buyerAccountId, limitsFor } from "./buyers";
 import { DAY_MS, simNow } from "./clock";
-import { HASHSCAN, account, hashscanTx } from "./hedera";
+import { HASHSCAN, account, accountId, hashscanTx } from "./hedera";
 import { lotKey, lotTitle } from "./lots";
 import { type MarketState, marketTick, newMarketState } from "./market-loop";
 import { type DecisionAction, type LimitsMsg, OrderBook, type SettlementMsg } from "./orderbook";
@@ -190,7 +190,7 @@ export async function marketView(): Promise<MarketView> {
     topicUrl: `${HASHSCAN}/topic/${ob.topicId}`,
     accounts: {
       storeUrl: `${HASHSCAN}/account/${account("STORE").id}`,
-      marketUrl: `${HASHSCAN}/account/${account("MARKET").id}`,
+      marketUrl: `${HASHSCAN}/account/${accountId("MARKET")}`,
       lotsUrl: `${HASHSCAN}/token/${lotsTokenId()}`,
     },
     usdPerHbar: lastPrice ?? null,

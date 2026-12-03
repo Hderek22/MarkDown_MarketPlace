@@ -12,7 +12,7 @@
 import { Hbar, Transaction, TransferTransaction } from "@hiero-ledger/sdk";
 import { type BuyerProfile, checkLimits, limitsFor } from "./buyers";
 import { simNow } from "./clock";
-import { account, clientFor } from "./hedera";
+import { account, accountId, clientFor } from "./hedera";
 import { lotKey } from "./lots";
 import type { LotState, OrderBook, SettlementMsg } from "./orderbook";
 import { postMessage } from "./orderbook";
@@ -28,7 +28,7 @@ const inFlight = new Set<string>();
 export async function buildSettlement(profile: BuyerProfile, lot: LotState, priceHbar: number): Promise<Uint8Array> {
   const buyer = account(profile.role);
   const store = account("STORE").id;
-  const market = account("MARKET").id;
+  const market = accountId("MARKET");
   const price = toTinybar(priceHbar);
   const { storeTinybar, feeTinybar } = splitSale(price);
 
@@ -64,7 +64,7 @@ export async function storeCountersign(
   if (!(tx instanceof TransferTransaction)) throw new SettlementRejected("not a transfer");
 
   const storeId = account("STORE").id.toString();
-  const marketId = account("MARKET").id.toString();
+  const marketId = accountId("MARKET").toString();
 
   // Exactly one NFT leg: a lot NFT from the store to the buyer.
   if ([...tx.tokenTransfers.keys()].length > 0) throw new SettlementRejected("unexpected fungible token transfer");

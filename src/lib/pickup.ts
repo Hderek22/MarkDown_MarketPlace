@@ -3,7 +3,7 @@
  * that transaction on the mirror node itself (not our own records), then records the pickup on
  * the topic so a receipt can only be used once.
  */
-import { account, clientFor, hashscanTx, mirrorGet } from "./hedera";
+import { account, accountId, clientFor, hashscanTx, mirrorGet } from "./hedera";
 import { lotKey } from "./lots";
 import { type OrderBook, type PickupMsg, postMessage } from "./orderbook";
 import { lotsTokenId } from "./store-agent";
@@ -59,7 +59,7 @@ export async function verifyPickup(ob: OrderBook, rawTxId: string): Promise<Pick
   if (tx.result !== "SUCCESS") check.problems.push(`Transaction did not succeed: ${tx.result}`);
 
   const storeId = account("STORE").id.toString();
-  const marketId = account("MARKET").id.toString();
+  const marketId = accountId("MARKET").toString();
   const nft = tx.nft_transfers.find((n) => n.token_id === lotsTokenId() && n.sender_account_id === storeId);
   if (!nft) {
     check.problems.push("This transaction did not move a MarkDown lot from the store");

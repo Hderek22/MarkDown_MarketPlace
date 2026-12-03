@@ -133,8 +133,13 @@ class SettleLotTool extends BaseTool<z.infer<typeof settleParams>, z.infer<typeo
     } catch (err) {
       let msg = err instanceof Error ? err.message : String(err);
       // Two buyers went for the same lot: the store co-signs only one, the chain settles only one.
-      if (lot.sold && lot.sold.buyer !== buyerAccountId(profile.role)) msg = `${lot.sold.buyerName} bought it first`;
-      await postDecision(ob, profile, lot, "failed", `Lost the lot: ${msg}`, "rules", decided);
+      let why: string;
+      if (lot.sold && lot.sold.buyer !== buyerAccountId(profile.role)) why = `Lost the lot: ${lot.sold.buyerName} bought it first`;
+      else if (msg.includes("INSUFFICIENT_ACCOUNT_BALANCE") || msg.includes("INSUFFICIENT_PAYER_BALANCE"))
+        why = "Payment failed: not enough HBAR in the buyer account (nothing was transferred)";
+      else why = `Purchase failed: ${msg}`;
+      msg = why;
+      await postDecision(ob, profile, lot, "failed", why, "rules", decided);
       log(`${profile.name}: #${serial} purchase failed: ${msg}`);
       return { raw: { status: "ERROR", error: msg }, humanMessage: `Purchase failed: ${msg}` };
     }
