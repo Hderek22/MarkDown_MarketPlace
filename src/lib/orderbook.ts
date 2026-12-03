@@ -32,7 +32,58 @@ export interface PriceMsg {
   usdPerHbar: number;
 }
 
-export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg;
+/** A buyer's standing mandate, posted by the buyer. The latest one per buyer applies. */
+export interface BuyerLimits {
+  wants: string[]; // item keywords, e.g. "eggs", "whole milk"
+  maxUnitPriceUsd: number; // most the buyer pays per unit (gallon, dozen...)
+  minDaysLeft: number; // only buy with at least this many selling days left
+  maxDriveMinutes: number;
+  fulfillment: "pickup" | "delivery";
+  budgetHbar: number; // most the agent may spend in one session
+  approvalAboveHbar: number; // a lot priced above this waits for a human
+}
+
+export interface LimitsMsg extends BuyerLimits {
+  type: "limits";
+  buyer: string; // account ID
+  buyerName: string;
+  driveMinutes: number; // fixed per demo buyer (no maps API)
+}
+
+export type DecisionAction = "buy" | "wait" | "skip" | "needs_approval" | "approved" | "rejected" | "failed";
+
+/** One agent decision with its one-line reason: the audit trail. */
+export interface DecisionMsg {
+  type: "decision";
+  buyer: string;
+  buyerName: string;
+  tokenId: string;
+  serial: number;
+  action: DecisionAction;
+  reason: string;
+  by: "agent" | "rules" | "human";
+  markdown: number | null;
+  priceHbar: number | null;
+  simTime: string;
+}
+
+/** Posted by the store after it co-signs and the atomic transfer succeeds. */
+export interface SettlementMsg {
+  type: "settlement";
+  tokenId: string;
+  serial: number;
+  buyer: string;
+  buyerName: string;
+  priceHbar: number;
+  storeHbar: number; // 97%
+  feeHbar: number; // 3% to MarkDown Marketplace
+  priceUsd: number;
+  markdown: number;
+  txId: string;
+  simTime: string;
+}
+
+export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg | LimitsMsg | DecisionMsg | SettlementMsg;
 
 export function orderBookTopicId(): string {
   const id = process.env.ORDERBOOK_TOPIC_ID;
@@ -56,6 +107,13 @@ export interface LotState {
   listing: ListingMsg;
   listedSeq: number;
   price: PriceMsg | null; // latest posted price
+  sold: SettlementMsg | null;
+  /** Latest decision per buyer on this lot, keyed by buyer account ID. */
+  decisions: Map<string, DecisionMsg & { seq: number }>;
+}
+
+export interface Seq {
+  seq: number;
 }
 
 /** In-memory view of the topic, synced incrementally from the mirror node. */
@@ -64,6 +122,8 @@ export class OrderBook {
   clock: ClockMsg | null = null;
   clockSeq = 0;
   lots = new Map<string, LotState>(); // current session only, keyed tokenId/serial
+  limits = new Map<string, LimitsMsg & Seq>(); // latest per buyer; carries across sessions
+  log: ((DecisionMsg | SettlementMsg) & Seq)[] = []; // current session's audit trail, oldest first
 
   constructor(readonly topicId = orderBookTopicId()) {}
 
@@ -101,15 +161,48 @@ export class OrderBook {
         this.clock = msg;
         this.clockSeq = seq;
         this.lots.clear();
+        this.log = [];
         break;
       case "listing":
-        if (this.clock) this.lots.set(lotKey(msg.tokenId, msg.serial), { listing: msg, listedSeq: seq, price: null });
+        if (this.clock) {
+          this.lots.set(lotKey(msg.tokenId, msg.serial), {
+            listing: msg,
+            listedSeq: seq,
+            price: null,
+            sold: null,
+            decisions: new Map(),
+          });
+        }
         break;
       case "price": {
         const lot = this.lots.get(lotKey(msg.tokenId, msg.serial));
         if (lot) lot.price = msg;
         break;
       }
+      case "limits":
+        this.limits.set(msg.buyer, { ...msg, seq });
+        break;
+      case "decision": {
+        const lot = this.lots.get(lotKey(msg.tokenId, msg.serial));
+        if (!lot) break;
+        lot.decisions.set(msg.buyer, { ...msg, seq });
+        this.log.push({ ...msg, seq });
+        break;
+      }
+      case "settlement": {
+        const lot = this.lots.get(lotKey(msg.tokenId, msg.serial));
+        if (!lot) break;
+        lot.sold = msg;
+        this.log.push({ ...msg, seq });
+        break;
+      }
     }
+  }
+
+  /** HBAR a buyer has spent in the current session. */
+  spentHbar(buyer: string): number {
+    let total = 0;
+    for (const lot of this.lots.values()) if (lot.sold?.buyer === buyer) total += lot.sold.priceHbar;
+    return Math.round(total * 100) / 100;
   }
 }
