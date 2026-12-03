@@ -21,3 +21,6 @@ npm-debug.log*
 
 # Key files
 *.pem
+
+# Claude Code personal settings
+.claude/settings.local.json
