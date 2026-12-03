@@ -17,9 +17,11 @@ All code in this repo was written during the event, starting from an empty repo.
 - Scaffolding Next.js 16 (App Router, TypeScript, Tailwind) and installing the Hedera and AI SDK packages at exact versions.
 - Reading the real tool names from the installed package (e.g. `transfer_hbar_tool`, `create_fungible_token_tool`, `create_topic_tool`, `submit_topic_message_tool`) instead of trusting example code, and confirming the v4 `BaseTool` / `Plugin` shape for the custom `settle_lot` tool.
 - An offline smoke test: the toolkit loads 29 tools from the account, token and consensus plugins, and a Claude model wraps with the toolkit middleware.
+- Finding Hedera's official docs MCP server (`https://docs.hedera.com/mcp`, public and read-only) and adding it to `.mcp.json`, so Claude Code can search the Hedera docs directly.
 
 **Derek decided**
 - The product, the full loop, the stack and the milestone order (see `CLAUDE.md`).
 - Renaming the plan file to `CLAUDE.md` so Claude Code loads it every session.
 - Building Milestone 1 one step at a time, with a commit after each working step.
 - Using Claude Sonnet 5.5 (`claude-sonnet-5-5`) as the model for the store and buyer agents.
+- Adding the Hedera docs MCP server to the project.
