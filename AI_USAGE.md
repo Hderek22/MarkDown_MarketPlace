@@ -13,6 +13,10 @@ All code in this repo was written during the event, starting from an empty repo.
 **Claude Code helped with**
 - Checking the Hedera Agent Kit package names against docs.hedera.com and the npm registry before installing anything. Confirmed: `@hashgraph/hedera-agent-kit` (v4), `@hashgraph/hedera-agent-kit-ai-sdk` (Vercel AI SDK adapter, needs `ai` v7), `@hiero-ledger/sdk`. The older `hedera-agent-kit` and `@hashgraph/sdk` names are legacy.
 - Writing `.gitignore` so `.env*` files are ignored from the start.
+- Catching that Agent Kit v4 and `ai` v7 need Node 22+ (the Mac had Node 20). Added Node 22 LTS through nvm for this project only and pinned it in `.nvmrc`.
+- Scaffolding Next.js 16 (App Router, TypeScript, Tailwind) and installing the Hedera and AI SDK packages at exact versions.
+- Reading the real tool names from the installed package (e.g. `transfer_hbar_tool`, `create_fungible_token_tool`, `create_topic_tool`, `submit_topic_message_tool`) instead of trusting example code, and confirming the v4 `BaseTool` / `Plugin` shape for the custom `settle_lot` tool.
+- An offline smoke test: the toolkit loads 29 tools from the account, token and consensus plugins, and a Claude model wraps with the toolkit middleware.
 
 **Derek decided**
 - The product, the full loop, the stack and the milestone order (see `CLAUDE.md`).
