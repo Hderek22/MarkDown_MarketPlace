@@ -30,6 +30,20 @@ export const BUYERS: BuyerProfile[] = [
       approvalAboveHbar: 150,
     },
   },
+  {
+    role: "FAMILY",
+    name: "Large Family",
+    driveMinutes: 8,
+    defaults: {
+      wants: ["milk", "eggs"],
+      maxUnitPriceUsd: 2.25,
+      minDaysLeft: 2, // a family needs time to use it up: never buys on the last day
+      maxDriveMinutes: 15,
+      fulfillment: "pickup",
+      budgetHbar: 250,
+      approvalAboveHbar: 200,
+    },
+  },
 ];
 
 export function buyerProfile(role: Role): BuyerProfile {

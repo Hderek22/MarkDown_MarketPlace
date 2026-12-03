@@ -1,7 +1,8 @@
 /**
  * One-time setup on TESTNET, from the operator account:
- * - Creates the store, buyer and MarkDown Marketplace (fee) accounts.
+ * - Creates the store, buyer (restaurant, large family) and MarkDown Marketplace (fee) accounts.
  * - Creates the order-book HCS topic (ORDERBOOK_TOPIC_ID): any of those accounts may post; operator is admin.
+ *   When a new posting account is added later, the topic's submit key is updated to include it.
  * - Creates the "MarkDown Lots" NFT collection (LOTS_TOKEN_ID): one NFT per lot, store is treasury
  *   and supply key, so the store agent mints. Created once (~20 HBAR, operator pays), minting is cheap.
  *
@@ -25,6 +26,7 @@ import {
   TokenSupplyType,
   TokenType,
   TopicCreateTransaction,
+  TopicUpdateTransaction,
 } from "@hiero-ledger/sdk";
 
 const ENV_PATH = ".env.local";
@@ -34,10 +36,11 @@ const ROLES = [
   { prefix: "STORE", label: "Store (seller)", hbar: 20 },
   { prefix: "BUYER", label: "Buyer (restaurant)", hbar: 100 },
   { prefix: "MARKET", label: "MarkDown Marketplace (3% fee)", hbar: 10 },
+  { prefix: "FAMILY", label: "Buyer (large family)", hbar: 50 },
 ] as const;
 
 // Roles allowed to post to the order-book topic.
-const TOPIC_POSTERS = ["STORE", "BUYER", "MARKET"] as const;
+const TOPIC_POSTERS: readonly string[] = ["STORE", "BUYER", "MARKET", "FAMILY"];
 
 const ACCOUNT_ID_RE = /^0\.0\.\d+$/;
 const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
@@ -113,11 +116,20 @@ async function main() {
       );
     }
 
+    const posters = new KeyList(
+      TOPIC_POSTERS.map((p) => PrivateKey.fromStringECDSA(process.env[`${p}_PRIVATE_KEY`]!).publicKey),
+      1, // any one of them may post
+    );
+
+    if (!needTopic && todo.some((r) => TOPIC_POSTERS.includes(r.prefix))) {
+      // A new posting account: replace the submit key (operator is the topic admin, and pays).
+      await (
+        await new TopicUpdateTransaction().setTopicId(process.env.ORDERBOOK_TOPIC_ID!).setSubmitKey(posters).execute(client)
+      ).getReceipt(client);
+      console.log(`Order-book topic ${process.env.ORDERBOOK_TOPIC_ID}: submit key now allows ${TOPIC_POSTERS.join(", ")}`);
+    }
+
     if (needTopic) {
-      const posters = new KeyList(
-        TOPIC_POSTERS.map((p) => PrivateKey.fromStringECDSA(process.env[`${p}_PRIVATE_KEY`]!).publicKey),
-        1, // any one of them may post
-      );
       const topicId = (
         await (
           await new TopicCreateTransaction()

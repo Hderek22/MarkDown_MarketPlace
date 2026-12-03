@@ -14,7 +14,8 @@
     "store:list": "tsx scripts/store-list.ts",
     "store:clock": "tsx scripts/store-clock.ts",
     "fund": "tsx scripts/fund-demo.ts",
-    "market": "tsx scripts/market-run.ts"
+    "market": "tsx scripts/market-run.ts",
+    "limits:reset": "tsx scripts/reset-limits.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",

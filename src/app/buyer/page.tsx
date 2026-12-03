@@ -75,6 +75,7 @@ export default function BuyerPage() {
   const [view, setView] = useState<MarketView | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [acting, setActing] = useState<number | null>(null);
+  const [which, setWhich] = useState(0);
 
   useEffect(() => {
     let stop = false;
@@ -106,10 +107,25 @@ export default function BuyerPage() {
   }
 
   if (!view) return <main className="p-6 font-sans text-sm text-zinc-500">Loading...</main>;
-  const buyer = view.buyers[0];
+  const buyer = view.buyers[Math.min(which, view.buyers.length - 1)];
 
   return (
     <main className="mx-auto w-full max-w-5xl p-6 font-sans">
+      <nav className="mb-4 flex gap-2 text-sm">
+        {view.buyers.map((b, i) => (
+          <button
+            key={b.role}
+            className={`rounded px-3 py-1 ${b.role === buyer.role ? "bg-black text-white" : "border"}`}
+            onClick={() => {
+              setWhich(i);
+              setNote(null);
+            }}
+          >
+            {b.name}
+            {b.pending.length > 0 ? ` (${b.pending.length} to approve)` : ""}
+          </button>
+        ))}
+      </nav>
       <h1 className="text-2xl font-semibold">{buyer.name} buyer</h1>
       <p className="text-sm text-zinc-600">
         Your agent watches the order book and buys short-dated milk and eggs inside your limits. Account {buyer.accountId} · spent{" "}

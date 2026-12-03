@@ -17,7 +17,7 @@ import { HederaAIToolkit } from "@hashgraph/hedera-agent-kit-ai-sdk";
 import type { Client } from "@hiero-ledger/sdk";
 import { generateText, stepCountIs, wrapLanguageModel } from "ai";
 import { z } from "zod";
-import { type BuyerProfile, buyerAccountId, checkLimits, limitsFor, wantsLot } from "./buyers";
+import { BUYERS, type BuyerProfile, buyerAccountId, checkLimits, limitsFor, wantsLot } from "./buyers";
 import { DAY_MS, simNow } from "./clock";
 import { clientFor, hashscanTx } from "./hedera";
 import { lotKey, lotTitle } from "./lots";
@@ -104,6 +104,12 @@ class SettleLotTool extends BaseTool<z.infer<typeof settleParams>, z.infer<typeo
     const lot = [...ob.lots.values()].find((l) => l.listing.serial === serial);
     if (!lot) return { raw: { status: "ERROR", error: "unknown lot" }, humanMessage: `No lot #${serial} in this session.` };
 
+    if (lot.sold && lot.sold.buyer !== buyerAccountId(profile.role)) {
+      const why = `Lost the lot: ${lot.sold.buyerName} bought it first for ${lot.sold.priceHbar} ℏ`;
+      await postDecision(ob, profile, lot, "failed", why, "rules", decided);
+      log(`${profile.name}: #${serial} ${why}`);
+      return { raw: { status: "LOST", error: why }, humanMessage: why };
+    }
     const check = checkLimits(ob, lot, limitsFor(ob, profile));
     if (!check.ok && check.reason.startsWith("needs approval")) {
       await postDecision(ob, profile, lot, "needs_approval", `${reason} (${check.reason})`, "agent", decided);
@@ -121,8 +127,10 @@ class SettleLotTool extends BaseTool<z.infer<typeof settleParams>, z.infer<typeo
       log(`${profile.name}: BOUGHT #${serial} for ${s.priceHbar} ℏ (fee ${s.feeHbar} ℏ): ${reason}  ${hashscanTx(s.txId)}`);
       return { raw: { status: "SUCCESS", txId: s.txId }, humanMessage: `Bought lot #${serial} for ${s.priceHbar} ℏ. Transaction ${s.txId}.` };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      await postDecision(ob, profile, lot, "failed", `Purchase failed: ${msg}`, "rules", decided);
+      let msg = err instanceof Error ? err.message : String(err);
+      // Two buyers went for the same lot: the store co-signs only one, the chain settles only one.
+      if (lot.sold && lot.sold.buyer !== buyerAccountId(profile.role)) msg = `${lot.sold.buyerName} bought it first`;
+      await postDecision(ob, profile, lot, "failed", `Lost the lot: ${msg}`, "rules", decided);
       log(`${profile.name}: #${serial} purchase failed: ${msg}`);
       return { raw: { status: "ERROR", error: msg }, humanMessage: `Purchase failed: ${msg}` };
     }
@@ -181,7 +189,8 @@ function describeLot(ob: OrderBook, lot: LotState, limits: ReturnType<typeof lim
   const nextPriceUsd = nextMarkdown === null ? null : Math.round(p.retailUsd * (1 - nextMarkdown) * 100) / 100;
   const ratio = lot.price!.priceHbar! / p.priceUsd!;
   const nextHbar = nextPriceUsd === null ? null : Math.round(nextPriceUsd * ratio * 100) / 100;
-  const rivals = [...ob.limits.values()].filter((l) => l.buyer !== limits.buyer && wantsLot(l, lot.listing.item)).length;
+  // Other buyers' shopping lists are visible on the topic (their limits); their other limits stay private here.
+  const rivals = BUYERS.map((b) => limitsFor(ob, b)).filter((l) => l.buyer !== limits.buyer && wantsLot(l, lot.listing.item)).length;
   return {
     serial: lot.listing.serial,
     lot: lotTitle(lot.listing),

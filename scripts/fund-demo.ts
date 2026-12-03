@@ -11,9 +11,9 @@ config({ path: ".env.local", quiet: true });
 import { Hbar, TransferTransaction } from "@hiero-ledger/sdk";
 import { type Role, account, clientFor, hbarBalance } from "../src/lib/hedera";
 
-const BUYER_TARGET_HBAR = 400;
+const BUYER_TARGET_HBAR = 350;
 const STORE_KEEP_HBAR = 40;
-const BUYERS: Role[] = ["BUYER"];
+const BUYERS: Role[] = ["BUYER", "FAMILY"];
 
 async function send(from: Role, to: Role, hbar: number, memo: string) {
   const client = clientFor(from);

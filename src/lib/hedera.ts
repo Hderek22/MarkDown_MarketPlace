@@ -8,7 +8,7 @@ import { AccountId, Client, Hbar, PrivateKey, TransferTransaction } from "@hiero
 export const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 export const HASHSCAN = "https://hashscan.io/testnet";
 
-export type Role = "HEDERA" | "STORE" | "BUYER" | "MARKET";
+export type Role = "HEDERA" | "STORE" | "BUYER" | "FAMILY" | "MARKET";
 
 export interface Account {
   id: AccountId;
