@@ -79,7 +79,8 @@ export async function storeCountersign(
   const key = lotKey(nft.tokenId, serial);
   const lot = ob.lots.get(key);
   if (!lot || !ob.clock) throw new SettlementRejected(`lot #${serial} is not listed in this session`);
-  if (lot.sold || inFlight.has(key)) throw new SettlementRejected(`lot #${serial} is already sold`);
+  if (lot.sold) throw new SettlementRejected(`lot #${serial} is already sold`);
+  if (inFlight.has(key)) throw new SettlementRejected(`lot #${serial}: another buyer's settlement is in progress`);
   const now = priceLot(lot.listing, simNow(ob.clock));
   if (now.markdown === null || now.priceUsd === null) throw new SettlementRejected(`lot #${serial} is past its code date`);
   if (!lot.price || lot.price.priceHbar === null) throw new SettlementRejected(`lot #${serial} has no posted price`);
@@ -102,7 +103,16 @@ export async function storeCountersign(
   try {
     await tx.sign(store.key);
     const response = await tx.execute(client);
-    await response.getReceipt(client); // throws if the chain rejects it (e.g. the NFT already moved)
+    try {
+      await response.getReceipt(client); // throws if the chain rejects it
+    } catch (err) {
+      // Another process settled this lot first: the NFT already moved, so the whole transfer failed
+      // and the buyer paid nothing but the network fee.
+      if (String(err).includes("SENDER_DOES_NOT_OWN_NFT_SERIAL_NO")) {
+        throw new SettlementRejected(`lot #${serial} went to another buyer first (no payment taken)`);
+      }
+      throw err;
+    }
     const settlement: SettlementMsg = {
       type: "settlement",
       tokenId: nft.tokenId,
