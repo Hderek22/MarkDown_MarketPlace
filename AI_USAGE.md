@@ -17,6 +17,7 @@ All code in this repo was written during the event, starting from an empty repo.
 - Scaffolding Next.js 16 (App Router, TypeScript, Tailwind) and installing the Hedera and AI SDK packages at exact versions.
 - Reading the real tool names from the installed package (e.g. `transfer_hbar_tool`, `create_fungible_token_tool`, `create_topic_tool`, `submit_topic_message_tool`) instead of trusting example code, and confirming the v4 `BaseTool` / `Plugin` shape for the custom `settle_lot` tool.
 - An offline smoke test: the toolkit loads 29 tools from the account, token and consensus plugins, and a Claude model wraps with the toolkit middleware.
+- Writing `scripts/setup-accounts.ts` (`npm run setup:accounts`): creates the store and buyer testnet accounts from the operator account, funds them, enables automatic token association so buyers can receive lot tokens without an extra step, and writes IDs and keys straight into `.env.local` so keys never appear in the terminal. Caught that the SDK's `AccountBalanceQuery` is deprecated and switched the balance check to the mirror node REST API.
 - Finding Hedera's official docs MCP server (`https://docs.hedera.com/mcp`, public and read-only) and adding it to `.mcp.json`, so Claude Code can search the Hedera docs directly.
 
 **Derek decided**
@@ -25,3 +26,4 @@ All code in this repo was written during the event, starting from an empty repo.
 - Building Milestone 1 one step at a time, with a commit after each working step.
 - Using Claude Sonnet 5.5 (`claude-sonnet-5-5`) as the model for the store and buyer agents.
 - Adding the Hedera docs MCP server to the project.
+- Creating the operator account on the Hedera portal (ECDSA key) and creating the store and buyer accounts by script instead of by hand.
