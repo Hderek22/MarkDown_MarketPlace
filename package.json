@@ -13,7 +13,8 @@
     "seed": "tsx scripts/seed-lots.ts",
     "store:list": "tsx scripts/store-list.ts",
     "store:clock": "tsx scripts/store-clock.ts",
-    "fund": "tsx scripts/fund-demo.ts"
+    "fund": "tsx scripts/fund-demo.ts",
+    "market": "tsx scripts/market-run.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",
