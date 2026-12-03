@@ -2,10 +2,10 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import type { BuyerView, MarketView } from "@/lib/market-view";
+import type { BuyerView } from "@/lib/market-view";
 import type { BuyerLimits } from "@/lib/orderbook";
-
-const pct = (m: number | null) => (m === null ? "expired" : `${Math.round(m * 100)}% off`);
+import { LogList } from "../components/log-list";
+import { pct, useMarket } from "../components/use-market";
 
 type Purchase = BuyerView["purchases"][number];
 
@@ -17,7 +17,7 @@ function Receipt({ p, buyerName }: { p: Purchase; buyerName: string }) {
     QRCode.toDataURL(link, { margin: 1, width: 220 }).then(setQr);
   }, [link]);
   return (
-    <div className="flex gap-4 rounded border p-3">
+    <div className="flex gap-4 rounded-lg border bg-white p-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr ? <img src={qr} alt={`Pickup QR for lot #${p.serial}`} width={140} height={140} /> : <div className="h-[140px] w-[140px] bg-zinc-100" />}
       <div className="text-sm">
@@ -106,27 +106,10 @@ function LimitsForm({ buyer, onSaved }: { buyer: BuyerView; onSaved: (msg: strin
 }
 
 export default function BuyerPage() {
-  const [view, setView] = useState<MarketView | null>(null);
+  const view = useMarket();
   const [note, setNote] = useState<string | null>(null);
   const [acting, setActing] = useState<number | null>(null);
   const [which, setWhich] = useState(0);
-
-  useEffect(() => {
-    let stop = false;
-    const poll = async () => {
-      try {
-        const res = await fetch("/api/orderbook");
-        if (res.ok && !stop) setView(await res.json());
-      } catch {
-        /* keep last view */
-      }
-      if (!stop) setTimeout(poll, 2000);
-    };
-    poll();
-    return () => {
-      stop = true;
-    };
-  }, []);
 
   async function decide(role: string, serial: number, approve: boolean) {
     setActing(serial);
@@ -140,11 +123,11 @@ export default function BuyerPage() {
     setNote(res.ok ? (approve ? `Bought lot #${serial}.` : `Rejected lot #${serial}.`) : `Lot #${serial}: ${data.error}`);
   }
 
-  if (!view) return <main className="p-6 font-sans text-sm text-zinc-500">Loading...</main>;
+  if (!view) return <main className="p-6 text-sm text-zinc-500">Loading...</main>;
   const buyer = view.buyers[Math.min(which, view.buyers.length - 1)];
 
   return (
-    <main className="mx-auto w-full max-w-5xl p-6 font-sans">
+    <main className="mx-auto w-full max-w-6xl p-6">
       <nav className="mb-4 flex gap-2 text-sm">
         {view.buyers.map((b, i) => (
           <button
@@ -167,7 +150,7 @@ export default function BuyerPage() {
       </p>
       {note && <p className="mt-3 rounded bg-zinc-100 p-2 text-sm">{note}</p>}
 
-      <section className="mt-6 rounded border p-4">
+      <section className="mt-6 rounded-lg border bg-white p-4">
         <h2 className="mb-3 text-lg font-semibold">Limits</h2>
         <LimitsForm key={buyer.limits.buyer + JSON.stringify(buyer.limits)} buyer={buyer} onSaved={setNote} />
       </section>
@@ -207,7 +190,7 @@ export default function BuyerPage() {
       </section>
 
       <section className="mt-6">
-        <h2 className="text-lg font-semibold">Agent log</h2>
+        <h2 className="text-lg font-semibold">Your agent&apos;s decisions</h2>
         <p className="text-xs text-zinc-500">
           Every decision is on the{" "}
           <a className="underline" href={view.topicUrl} target="_blank" rel="noreferrer">
@@ -215,24 +198,9 @@ export default function BuyerPage() {
           </a>
           .
         </p>
-        <ul className="mt-2 space-y-1 text-sm">
-          {view.log.map((l) => (
-            <li key={l.seq + l.action + l.serial}>
-              <span className="text-zinc-500">{l.simTime.slice(5, 16).replace("T", " ")}</span>{" "}
-              <span className="font-medium uppercase">{l.action.replace("_", " ")}</span> #{l.serial} {l.title}{" "}
-              <span className="text-zinc-500">({l.by})</span>: {l.text}
-              {l.url && (
-                <>
-                  {" "}
-                  ·{" "}
-                  <a className="underline" href={l.url} target="_blank" rel="noreferrer">
-                    HashScan
-                  </a>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="mt-2">
+          <LogList rows={view.log.filter((l) => l.buyerName === buyer.name)} />
+        </div>
       </section>
     </main>
   );

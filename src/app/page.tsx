@@ -1,69 +1,76 @@
-import Image from "next/image";
+"use client";
+
+import Link from "next/link";
+import { Totals } from "./components/totals";
+import { useMarket } from "./components/use-market";
+
+const STEPS = [
+  ["Scan", "The dairy manager scans short-dated milk and eggs. The store agent lists each lot as an NFT on Hedera."],
+  ["Mark down", "Prices fall each store day: 25%, 50%, then 70% off on the last day. Nothing sells past its code date."],
+  ["Decide", "Buyer agents watch the order book. Rules enforce each buyer's limits; Claude decides buy now or wait."],
+  ["Settle", "One atomic Hedera transfer: buyer pays, store gets 97%, MarkDown Marketplace 3%, lot NFT to the buyer."],
+  ["Pick up", "The buyer shows a QR receipt. The store verifies the payment on chain and hands over the lot."],
+];
 
 export default function Home() {
+  const view = useMarket();
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto w-full max-w-6xl p-6">
+      <section className="py-6">
+        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight">
+          Agents buy short-dated dairy before it becomes shrink.
+        </h1>
+        <p className="mt-3 max-w-3xl text-zinc-600">
+          A grocery store lists milk and eggs near their code date. Restaurants, large families and discount grocers set
+          their limits once, and their agents buy, pay and settle on Hedera. Run as a nonprofit model, funded by a 3%
+          platform fee the store pays out of each sale; buyers pay only the listed price.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2 text-sm">
+          <Link href="/manager" className="rounded bg-zinc-900 px-4 py-2 text-white">
+            Open the dairy manager
+          </Link>
+          <Link href="/buyer" className="rounded border bg-white px-4 py-2">
+            See the buyers
+          </Link>
+          <Link href="/log" className="rounded border bg-white px-4 py-2">
+            Agent log
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+      </section>
+
+      {view && <Totals view={view} />}
+
+      <section className="mt-8 grid gap-3 md:grid-cols-5">
+        {STEPS.map(([title, text], i) => (
+          <div key={title} className="rounded-lg border bg-white p-4">
+            <p className="text-xs font-semibold text-emerald-700">{i + 1}</p>
+            <p className="font-semibold">{title}</p>
+            <p className="mt-1 text-sm text-zinc-600">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      {view && (
+        <p className="mt-6 text-sm text-zinc-600">
+          Everything is on Hedera testnet:{" "}
+          <a className="underline" href={view.topicUrl} target="_blank" rel="noreferrer">
+            order book and decisions (HCS topic)
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+          ,{" "}
+          <a className="underline" href={view.accounts.lotsUrl} target="_blank" rel="noreferrer">
+            lot NFTs
           </a>
-        </div>
-      </main>
-    </div>
+          ,{" "}
+          <a className="underline" href={view.accounts.storeUrl} target="_blank" rel="noreferrer">
+            store account
+          </a>
+          ,{" "}
+          <a className="underline" href={view.accounts.marketUrl} target="_blank" rel="noreferrer">
+            platform fee account
+          </a>
+          .
+        </p>
+      )}
+    </main>
   );
 }
