@@ -4,12 +4,13 @@
  * background): on Vercel there is no always-on process, so the market moves whenever someone looks.
  */
 import { BUYERS, type BuyerProfile, buyerAccountId, limitsFor } from "./buyers";
-import { simNow } from "./clock";
-import { HASHSCAN, hashscanTx } from "./hedera";
+import { DAY_MS, simNow } from "./clock";
+import { HASHSCAN, account, hashscanTx } from "./hedera";
 import { lotKey, lotTitle } from "./lots";
 import { type MarketState, marketTick, newMarketState } from "./market-loop";
-import { type DecisionAction, type LimitsMsg, OrderBook } from "./orderbook";
-import { priceLot } from "./pricing";
+import { type DecisionAction, type LimitsMsg, OrderBook, type SettlementMsg } from "./orderbook";
+import { markdownFor, priceLot } from "./pricing";
+import { lotsTokenId } from "./store-agent";
 
 const g = globalThis as unknown as { __market?: MarketState; __tick?: Promise<unknown> };
 
@@ -32,6 +33,12 @@ export interface LotRow {
   priceHbar: number | null; // last posted price on the topic
   nftUrl: string;
   soldTo: string | null;
+  soldPriceHbar: number | null;
+  soldUrl: string | null;
+  pickedUp: boolean;
+  /** Real seconds until the next store day, and the markdown then (null = the lot expires). */
+  nextDropSeconds: number | null;
+  nextMarkdown: number | null;
 }
 
 export interface LogRow {
@@ -67,14 +74,25 @@ export interface BuyerView {
   }[];
 }
 
+export interface Totals {
+  lotsSold: number;
+  recoveredUsd: number; // sales value of lots that would otherwise have been thrown out (shrink)
+  costRecoveredUsd: number; // what those lots cost the store
+  feesHbar: number; // 3% platform fees earned by MarkDown Marketplace
+}
+
 export interface MarketView {
   topicUrl: string;
+  accounts: { storeUrl: string; marketUrl: string; lotsUrl: string };
+  usdPerHbar: number | null;
   clock: { scanDate: string; simNow: string; secondsPerDay: number } | null;
   lots: LotRow[];
   log: LogRow[]; // newest first
   buyers: BuyerView[];
-  feesHbar: number; // platform fees earned this session
-  recoveredUsd: number; // sales value that would otherwise have been shrink
+  session: Totals & { lotsListed: number; lotsOpen: number; lotsExpired: number };
+  allTime: Totals; // every session on the topic
+  feesHbar: number; // this session (kept for existing pages)
+  recoveredUsd: number; // this session (kept for existing pages)
 }
 
 export async function marketView(): Promise<MarketView> {
@@ -88,10 +106,14 @@ export async function marketView(): Promise<MarketView> {
   const now = clock ? simNow(clock) : Date.now();
   const titles = new Map<string, string>();
 
+  const nextDayMs = (Math.floor(now / DAY_MS) + 1) * DAY_MS;
+  const nextDropSeconds = clock ? Math.max(0, Math.round((nextDayMs - now) / clock.speed / 1000)) : null;
+
   const lots: LotRow[] = [...ob.lots.values()].map(({ listing, price, sold }) => {
     const p = priceLot(listing, now);
     const key = lotKey(listing.tokenId, listing.serial);
     titles.set(key, lotTitle(listing));
+    const open = !sold && p.markdown !== null;
     return {
       key,
       serial: listing.serial,
@@ -106,6 +128,11 @@ export async function marketView(): Promise<MarketView> {
       priceHbar: price?.priceHbar ?? null,
       nftUrl: `${HASHSCAN}/token/${listing.tokenId}/${listing.serial}`,
       soldTo: sold?.buyerName ?? null,
+      soldPriceHbar: sold?.priceHbar ?? null,
+      soldUrl: sold ? hashscanTx(sold.txId) : null,
+      pickedUp: sold ? ob.pickupsByTx.has(sold.txId) : false,
+      nextDropSeconds: open ? nextDropSeconds : null,
+      nextMarkdown: open ? markdownFor(p.daysLeft - 1) : null,
     };
   });
   lots.sort((a, b) => a.codeDate.localeCompare(b.codeDate) || a.serial - b.serial);
@@ -130,9 +157,37 @@ export async function marketView(): Promise<MarketView> {
     })
     .reverse();
 
+  const totals = (settlements: SettlementMsg[]): Totals => {
+    let recoveredUsd = 0;
+    let costRecoveredUsd = 0;
+    let feesHbar = 0;
+    for (const s of settlements) {
+      recoveredUsd += s.priceUsd;
+      feesHbar += s.feeHbar;
+      const l = ob.listingsAll.get(lotKey(s.tokenId, s.serial));
+      if (l) costRecoveredUsd += l.costUsd * l.units;
+    }
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    return { lotsSold: settlements.length, recoveredUsd: r2(recoveredUsd), costRecoveredUsd: r2(costRecoveredUsd), feesHbar: r2(feesHbar) };
+  };
   const sold = [...ob.lots.values()].filter((l) => l.sold);
+  const session = totals(sold.map((l) => l.sold!));
+  const lastPrice = [...ob.lots.values()].map((l) => l.price?.usdPerHbar).find((r) => r);
   return {
     topicUrl: `${HASHSCAN}/topic/${ob.topicId}`,
+    accounts: {
+      storeUrl: `${HASHSCAN}/account/${account("STORE").id}`,
+      marketUrl: `${HASHSCAN}/account/${account("MARKET").id}`,
+      lotsUrl: `${HASHSCAN}/token/${lotsTokenId()}`,
+    },
+    usdPerHbar: lastPrice ?? null,
+    session: {
+      ...session,
+      lotsListed: lots.length,
+      lotsOpen: lots.filter((l) => !l.soldTo && l.markdown !== null).length,
+      lotsExpired: lots.filter((l) => !l.soldTo && l.markdown === null).length,
+    },
+    allTime: totals([...ob.settlementsByTx.values()]),
     clock: clock
       ? { scanDate: clock.scanDate, simNow: new Date(now).toISOString(), secondsPerDay: Math.round(86_400 / clock.speed) }
       : null,

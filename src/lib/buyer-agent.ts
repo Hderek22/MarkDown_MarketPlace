@@ -270,7 +270,8 @@ export async function runBuyerAgent(ob: OrderBook, profile: BuyerProfile, decide
         "as possible without losing lots you need. A lot marked needsHumanApprovalAtThisPrice will be sent to a " +
         "person rather than paid; you may request that now or wait for a cheaper price that you can buy alone. " +
         "Make exactly one tool call per lot: settle_lot to buy (or request approval), or pass_lot to wait or skip. " +
-        "Each reason is one plain line a store manager understands, with the numbers that drove it.",
+        "Each reason is one plain line under 110 characters that a store manager understands, with the numbers " +
+        "that drove it, e.g. 'Bought 2 gal whole milk at 70% off: last day, 12 min away'.",
       prompt: JSON.stringify(facts, null, 2),
     });
 

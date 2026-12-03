@@ -144,6 +144,39 @@ export class OrderBook {
 
   /** Fetch messages newer than the last one seen and apply them. Returns how many were new. */
   async sync(): Promise<number> {
+    if (this.lastSeq === 0) return this.initialLoad();
+    return this.syncFrom();
+  }
+
+  /** First load: fetch the whole history in parallel 100-message ranges, then apply in order. */
+  private async initialLoad(): Promise<number> {
+    type Page = { messages: { sequence_number: number; message: string }[] };
+    const latest: Page = await mirrorGet(`/topics/${this.topicId}/messages?order=desc&limit=1`);
+    const max = latest.messages[0]?.sequence_number ?? 0;
+    const starts = Array.from({ length: Math.ceil(max / 100) }, (_, i) => i * 100 + 1);
+    const pages: Page[] = [];
+    for (let i = 0; i < starts.length; i += 8) {
+      // at most 8 requests at a time, to be polite to the public mirror node
+      pages.push(
+        ...(await Promise.all(
+          starts.slice(i, i + 8).map((s) =>
+            mirrorGet<Page>(`/topics/${this.topicId}/messages?order=asc&limit=100&sequencenumber=gte:${s}&sequencenumber=lte:${s + 99}`),
+          ),
+        )),
+      );
+    }
+    let count = 0;
+    for (const page of pages) {
+      for (const m of page.messages) {
+        this.apply(m.sequence_number, Buffer.from(m.message, "base64").toString("utf8"));
+        count++;
+      }
+    }
+    this.lastSeq = Math.max(this.lastSeq, max);
+    return count + (await this.syncFrom()); // anything posted meanwhile
+  }
+
+  private async syncFrom(): Promise<number> {
     let path: string | null = `/topics/${this.topicId}/messages?order=asc&limit=100${
       this.lastSeq > 0 ? `&sequencenumber=gt:${this.lastSeq}` : ""
     }`;
