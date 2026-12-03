@@ -52,7 +52,7 @@ The full loop:
 - Agents act as their own accounts: the store agent runs as the store account (pays its own listing fees, is token treasury); each buyer agent runs as its buyer account.
 - x402: one paid data endpoint the buyer agent pays for before deciding.
 - Pickup QR: encodes the settlement transaction ID. The manager view scans it and confirms payment on the mirror node.
-- Scanning: CSV upload first (UPC, item, pack size, units, cost, code date). Phone camera barcode scanning in the browser only if time allows.
+- Scanning: CSV upload first (`upc,item,pack_size,units,cost,retail,code_date`; retail is needed because markdowns come off retail). Phone camera barcode scanning in the browser only if time allows.
 - Drive time: fixed per demo buyer. No maps API.
 - State: no database. The topic is the record of truth; small in-memory cache for the UI.
 
