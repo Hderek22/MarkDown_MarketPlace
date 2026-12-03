@@ -2,6 +2,8 @@
  * One-time setup on TESTNET, from the operator account:
  * - Creates the store, buyer and MarkDown Marketplace (fee) accounts.
  * - Creates the order-book HCS topic (ORDERBOOK_TOPIC_ID): any of those accounts may post; operator is admin.
+ * - Creates the "MarkDown Lots" NFT collection (LOTS_TOKEN_ID): one NFT per lot, store is treasury
+ *   and supply key, so the store agent mints. Created once (~20 HBAR, operator pays), minting is cheap.
  *
  * - Generates an ECDSA key per account, creates and funds the account.
  * - Unlimited automatic token associations, so lot tokens can be received without an associate step.
@@ -19,6 +21,9 @@ import {
   Hbar,
   KeyList,
   PrivateKey,
+  TokenCreateTransaction,
+  TokenSupplyType,
+  TokenType,
   TopicCreateTransaction,
 } from "@hiero-ledger/sdk";
 
@@ -70,13 +75,14 @@ async function main() {
   try {
     const todo = ROLES.filter((r) => !ACCOUNT_ID_RE.test(process.env[`${r.prefix}_ACCOUNT_ID`] ?? ""));
     const needTopic = !ACCOUNT_ID_RE.test(process.env.ORDERBOOK_TOPIC_ID ?? "");
-    if (todo.length === 0 && !needTopic) {
-      console.log("Accounts and order-book topic already set in .env.local. Nothing to do.");
+    const needCollection = !ACCOUNT_ID_RE.test(process.env.LOTS_TOKEN_ID ?? "");
+    if (todo.length === 0 && !needTopic && !needCollection) {
+      console.log("Accounts, order-book topic and lots collection already set in .env.local. Nothing to do.");
       return;
     }
 
     const balance = await hbarBalance(HEDERA_ACCOUNT_ID);
-    const needed = todo.reduce((sum, r) => sum + r.hbar, 0) + 5; // + fees headroom
+    const needed = todo.reduce((sum, r) => sum + r.hbar, 0) + (needCollection ? 25 : 0) + 5; // + fees headroom
     console.log(`Operator ${HEDERA_ACCOUNT_ID} balance: ${balance} HBAR`);
     if (balance < needed) {
       throw new Error(`Need at least ${needed} HBAR. Top up at portal.hedera.com (testnet faucet).`);
@@ -124,6 +130,29 @@ async function main() {
       envText = setEnvLine(envText, "ORDERBOOK_TOPIC_ID", topicId);
       writeFileSync(ENV_PATH, envText);
       console.log(`Order-book topic: ${topicId}  https://hashscan.io/testnet/topic/${topicId}`);
+    }
+
+    if (needCollection) {
+      const storeKey = PrivateKey.fromStringECDSA(process.env.STORE_PRIVATE_KEY!);
+      const tokenId = (
+        await (
+          await (
+            await new TokenCreateTransaction()
+              .setTokenName("MarkDown Lots")
+              .setTokenSymbol("MDLOT")
+              .setTokenType(TokenType.NonFungibleUnique)
+              .setSupplyType(TokenSupplyType.Infinite)
+              .setTreasuryAccountId(process.env.STORE_ACCOUNT_ID!)
+              .setSupplyKey(storeKey.publicKey)
+              .setTokenMemo("One NFT per short-dated dairy lot")
+              .freezeWith(client)
+              .sign(storeKey) // treasury must sign; operator pays
+          ).execute(client)
+        ).getReceipt(client)
+      ).tokenId!.toString();
+      envText = setEnvLine(envText, "LOTS_TOKEN_ID", tokenId);
+      writeFileSync(ENV_PATH, envText);
+      console.log(`Lots NFT collection: ${tokenId}  https://hashscan.io/testnet/token/${tokenId}`);
     }
 
     console.log(`Saved to ${ENV_PATH} (keys not printed).`);

@@ -46,7 +46,7 @@ The full loop:
 - Next.js (App Router) + TypeScript, deployed to Vercel. Two views: `/manager` and `/buyer`, plus a shared agent log.
 - Hedera Agent Kit for JavaScript: `@hashgraph/hedera-agent-kit` with the Vercel AI SDK adapter `@hashgraph/hedera-agent-kit-ai-sdk`, and `@hiero-ledger/sdk`. Package names differ between current docs and older READMEs: go by docs.hedera.com and check installed versions before copying example code.
 - LLM: Claude via the AI SDK Anthropic provider. Hedera's quickstart shows OpenAI, so verify Claude works with the adapter first. Fall back to OpenAI if not.
-- Lots: Hedera Token Service, one token (or NFT) per lot, metadata = item, pack size, units, cost, code date.
+- Lots: Hedera Token Service, one NFT per lot in a single "MarkDown Lots" collection (`LOTS_TOKEN_ID`, created once; store is treasury and supply key). Buyers buy whole lots; the manager splits a case into smaller lots at scan time. NFT metadata (max 100 bytes) holds a compact lot record; the full listing (item, pack size, units, cost, code date) is on the topic. Decided because creating a token per lot costs ~20 testnet HBAR, while minting an NFT costs ~0.4.
 - Order book and audit trail: one Hedera Consensus Service topic. Listings, purchases and settlements are posted there and read via the mirror node.
 - Settlement: custom Agent Kit plugin exposing a `settle_lot` tool. One atomic transfer with three legs: buyer pays the listed price; store receives 97%; the MarkDown Marketplace account receives 3%; lot token store to buyer. All legs succeed or none do.
 - Agents act as their own accounts: the store agent runs as the store account (pays its own listing fees, is token treasury); each buyer agent runs as its buyer account.
