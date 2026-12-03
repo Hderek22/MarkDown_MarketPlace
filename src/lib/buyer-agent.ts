@@ -221,6 +221,8 @@ export async function runBuyerAgent(ob: OrderBook, profile: BuyerProfile, decide
   const candidates: { lot: LotState; needsApproval: boolean }[] = [];
   for (const lot of ob.lots.values()) {
     if (lot.sold || !lot.price || lot.price.markdown === null || !wantsLot(limits, lot.listing.item)) continue;
+    // Past its code date by the clock, even if the store hasn't posted the expiry yet: nothing to decide.
+    if (priceLot(lot.listing, simNow(ob.clock)).markdown === null) continue;
     const key = decidedKey(buyer, lot, lot.price.markdown);
     const last = lot.decisions.get(buyer);
     if (decided.has(key) || (last && last.markdown === lot.price.markdown)) continue; // already decided at this price

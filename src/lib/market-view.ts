@@ -54,7 +54,17 @@ export interface BuyerView {
   spentHbar: number;
   agentRunning: boolean;
   pending: { serial: number; title: string; priceHbar: number | null; markdown: number | null; reason: string }[];
-  purchases: { serial: number; title: string; priceHbar: number; feeHbar: number; markdown: number; txId: string; url: string }[];
+  purchases: {
+    serial: number;
+    title: string;
+    codeDate: string;
+    priceHbar: number;
+    feeHbar: number;
+    markdown: number;
+    txId: string;
+    url: string;
+    pickedUpAt: string | null;
+  }[];
 }
 
 export interface MarketView {
@@ -143,7 +153,17 @@ function buyerView(state: MarketState, profile: BuyerProfile): BuyerView {
     const title = lotTitle(lot.listing);
     if (lot.sold?.buyer === id) {
       const s = lot.sold;
-      purchases.push({ serial: s.serial, title, priceHbar: s.priceHbar, feeHbar: s.feeHbar, markdown: s.markdown, txId: s.txId, url: hashscanTx(s.txId) });
+      purchases.push({
+        serial: s.serial,
+        title,
+        codeDate: lot.listing.codeDate,
+        priceHbar: s.priceHbar,
+        feeHbar: s.feeHbar,
+        markdown: s.markdown,
+        txId: s.txId,
+        url: hashscanTx(s.txId),
+        pickedUpAt: ob.pickupsByTx.get(s.txId)?.at ?? null,
+      });
       continue;
     }
     const d = lot.decisions.get(id);

@@ -83,7 +83,18 @@ export interface SettlementMsg {
   simTime: string;
 }
 
-export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg | LimitsMsg | DecisionMsg | SettlementMsg;
+/** Posted by the store when the buyer collects a lot (its receipt QR was verified on chain). */
+export interface PickupMsg {
+  type: "pickup";
+  tokenId: string;
+  serial: number;
+  buyer: string;
+  buyerName: string;
+  settlementTxId: string;
+  at: string; // real time, ISO
+}
+
+export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg | LimitsMsg | DecisionMsg | SettlementMsg | PickupMsg;
 
 export function orderBookTopicId(): string {
   const id = process.env.ORDERBOOK_TOPIC_ID;
@@ -124,6 +135,10 @@ export class OrderBook {
   lots = new Map<string, LotState>(); // current session only, keyed tokenId/serial
   limits = new Map<string, LimitsMsg & Seq>(); // latest per buyer; carries across sessions
   log: ((DecisionMsg | SettlementMsg) & Seq)[] = []; // current session's audit trail, oldest first
+  // Kept across sessions: a buyer may pick up after the store has started a new scan.
+  listingsAll = new Map<string, ListingMsg>(); // keyed tokenId/serial
+  settlementsByTx = new Map<string, SettlementMsg & Seq>();
+  pickupsByTx = new Map<string, PickupMsg & Seq>();
 
   constructor(readonly topicId = orderBookTopicId()) {}
 
@@ -164,6 +179,7 @@ export class OrderBook {
         this.log = [];
         break;
       case "listing":
+        this.listingsAll.set(lotKey(msg.tokenId, msg.serial), msg);
         if (this.clock) {
           this.lots.set(lotKey(msg.tokenId, msg.serial), {
             listing: msg,
@@ -190,12 +206,16 @@ export class OrderBook {
         break;
       }
       case "settlement": {
+        this.settlementsByTx.set(msg.txId, { ...msg, seq });
         const lot = this.lots.get(lotKey(msg.tokenId, msg.serial));
         if (!lot) break;
         lot.sold = msg;
         this.log.push({ ...msg, seq });
         break;
       }
+      case "pickup":
+        this.pickupsByTx.set(msg.settlementTxId, { ...msg, seq });
+        break;
     }
   }
 

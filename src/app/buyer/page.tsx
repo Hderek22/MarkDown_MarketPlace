@@ -1,10 +1,44 @@
 "use client";
 
+import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import type { BuyerView, MarketView } from "@/lib/market-view";
 import type { BuyerLimits } from "@/lib/orderbook";
 
 const pct = (m: number | null) => (m === null ? "expired" : `${Math.round(m * 100)}% off`);
+
+type Purchase = BuyerView["purchases"][number];
+
+/** Pickup receipt: the QR opens the store's pickup check for this settlement (any phone camera). */
+function Receipt({ p, buyerName }: { p: Purchase; buyerName: string }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/pickup?tx=${encodeURIComponent(p.txId)}`;
+  useEffect(() => {
+    QRCode.toDataURL(link, { margin: 1, width: 220 }).then(setQr);
+  }, [link]);
+  return (
+    <div className="flex gap-4 rounded border p-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {qr ? <img src={qr} alt={`Pickup QR for lot #${p.serial}`} width={140} height={140} /> : <div className="h-[140px] w-[140px] bg-zinc-100" />}
+      <div className="text-sm">
+        <p className="font-semibold">
+          #{p.serial} {p.title}
+        </p>
+        <p>
+          {buyerName} paid {p.priceHbar} ℏ at {pct(p.markdown)} · code date {p.codeDate}
+        </p>
+        <p className="text-zinc-600">The store paid the {p.feeHbar} ℏ platform fee out of the sale; you paid only the listed price.</p>
+        <p className={`mt-1 font-medium ${p.pickedUpAt ? "text-blue-700" : "text-green-700"}`}>
+          {p.pickedUpAt ? `Picked up ${p.pickedUpAt.slice(0, 16).replace("T", " ")} UTC` : "Ready for pickup: show this QR at the store"}
+        </p>
+        <p className="mt-1 break-all font-mono text-xs text-zinc-500">{p.txId}</p>
+        <a className="text-xs underline" href={p.url} target="_blank" rel="noreferrer">
+          Payment on HashScan
+        </a>
+      </div>
+    </div>
+  );
+}
 
 function LimitsForm({ buyer, onSaved }: { buyer: BuyerView; onSaved: (msg: string) => void }) {
   const [form, setForm] = useState<BuyerLimits & { wantsText: string }>({ ...buyer.limits, wantsText: buyer.limits.wants.join(", ") });
@@ -160,20 +194,15 @@ export default function BuyerPage() {
       )}
 
       <section className="mt-6">
-        <h2 className="text-lg font-semibold">Purchases</h2>
+        <h2 className="text-lg font-semibold">Purchases and pickup receipts</h2>
         {buyer.purchases.length === 0 ? (
           <p className="text-sm text-zinc-500">None yet this session.</p>
         ) : (
-          <ul className="mt-1 text-sm">
+          <div className="mt-2 grid gap-3 md:grid-cols-2">
             {buyer.purchases.map((p) => (
-              <li key={p.serial}>
-                #{p.serial} {p.title}: {p.priceHbar} ℏ at {pct(p.markdown)} (store paid {p.feeHbar} ℏ platform fee) ·{" "}
-                <a className="underline" href={p.url} target="_blank" rel="noreferrer">
-                  HashScan
-                </a>
-              </li>
+              <Receipt key={p.serial} p={p} buyerName={buyer.name} />
             ))}
-          </ul>
+          </div>
         )}
       </section>
 

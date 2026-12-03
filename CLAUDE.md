@@ -80,7 +80,7 @@ Markdown curve by days to code date: 25% off at 3 days, 50% at 2, 70% on the las
 3. **First buyer (Fri) — done Thu:** buyer limits form + restaurant buyer agent that checks listings against limits and pays via `settle_lot` (three legs, including the 3% fee). Guardrail: purchases above a set HBAR amount wait for human approval. Each decision and its reason is posted to the topic.
    Done: a scanned item goes from listing to sale on testnet with no manual step.
 4. **Second buyer (Sat AM) — done Thu:** large family agent; two buyers compete for the same lot (buy now vs wait for the next markdown); run the full cycle 3 times.
-5. **Pickup QR (Sat AM):** receipt with QR; manager view scans it and confirms payment.
+5. **Pickup QR (Sat AM) — done Thu:** receipt with QR; manager view scans it and confirms payment.
 6. **Screens (Sat PM):** manager view (upload/scan, lots board with live prices), buyer view (limits, purchases, QR), agent log with one-line reasons per decision ("Bought 2 gallons at 45% off: 2 days left, 12 minutes away"), HashScan links, "shrink recovered" dollar counter.
 7. **Phone camera scanning (Sat PM, optional).**
 8. **Deploy + track extras (Sat 5 to 7 PM):** Vercel deploy; x402 paid data endpoint the buyer agent pays for. HCS-14 / ERC-8004 agent identity and the donation offer only if ahead.

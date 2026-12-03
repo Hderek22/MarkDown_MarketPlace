@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { MarketView } from "@/lib/market-view";
 
@@ -7,6 +8,7 @@ const pct = (m: number | null) => (m === null ? "expired" : m === 0 ? "full pric
 const usd = (n: number | null) => (n === null ? "-" : `$${n.toFixed(2)}`);
 
 export default function ManagerPage() {
+  const router = useRouter();
   const [view, setView] = useState<MarketView | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -84,6 +86,20 @@ export default function ManagerPage() {
           {error && `\n${error}`}
         </pre>
       )}
+
+      <form
+        className="mt-4 flex flex-wrap items-center gap-2 rounded border p-4 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = new FormData(e.currentTarget).get("tx")?.toString().trim() ?? "";
+          const tx = v.includes("tx=") ? new URL(v).searchParams.get("tx") ?? "" : v;
+          if (tx) router.push(`/pickup?tx=${encodeURIComponent(tx)}`);
+        }}
+      >
+        <span className="font-semibold">Confirm a pickup</span>
+        <input name="tx" className="min-w-64 flex-1 rounded border px-2 py-1 font-mono" placeholder="Scan the receipt QR with a phone, or paste its transaction ID" />
+        <button className="rounded bg-black px-3 py-1 text-white">Check</button>
+      </form>
 
       <section className="mt-6">
         <div className="flex items-baseline justify-between">
