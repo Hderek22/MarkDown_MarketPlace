@@ -7,6 +7,7 @@ import { BUYERS, buyerAccountId } from "@/lib/buyers";
 import { clientFor } from "@/lib/hedera";
 import { market } from "@/lib/market-view";
 import { type LimitsMsg, postMessage } from "@/lib/orderbook";
+import { demoKeyRejection } from "@/lib/demo-key";
 
 const body = z.object({
   role: z.string(),
@@ -22,6 +23,8 @@ const body = z.object({
 });
 
 export async function POST(request: Request) {
+  const denied = demoKeyRejection(request);
+  if (denied) return denied;
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return Response.json({ error: parsed.error.issues.map((i) => i.message).join("; ") }, { status: 400 });
   const profile = BUYERS.find((b) => b.role === parsed.data.role);

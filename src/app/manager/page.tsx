@@ -6,6 +6,7 @@ import type { LotRow } from "@/lib/market-view";
 import { LogList } from "../components/log-list";
 import { Totals } from "../components/totals";
 import { hbar, pct, simTime, usd, useMarket } from "../components/use-market";
+import { demoFetch } from "../components/demo-fetch";
 
 function Status({ l }: { l: LotRow }) {
   if (l.soldTo) {
@@ -50,7 +51,7 @@ export default function ManagerPage() {
     setError(null);
     setLog(["Store agent is minting one NFT per lot..."]);
     try {
-      const res = await fetch(body === null ? `/api/scan?demo=${quick ? "quick" : "1"}` : "/api/scan", {
+      const res = await demoFetch(body === null ? `/api/scan?demo=${quick ? "quick" : "1"}` : "/api/scan", {
         method: "POST",
         headers: { "content-type": "text/csv" },
         body: body ?? "",

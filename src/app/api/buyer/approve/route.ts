@@ -9,12 +9,15 @@ import { BUYERS } from "@/lib/buyers";
 import { hashscanTx } from "@/lib/hedera";
 import { market } from "@/lib/market-view";
 import { settleLot } from "@/lib/settlement";
+import { demoKeyRejection } from "@/lib/demo-key";
 
 export const maxDuration = 60;
 
 const body = z.object({ role: z.string(), serial: z.number().int(), approve: z.boolean() });
 
 export async function POST(request: Request) {
+  const denied = demoKeyRejection(request);
+  if (denied) return denied;
   const parsed = body.safeParse(await request.json());
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400 });
   const { role, serial, approve } = parsed.data;

@@ -6,6 +6,7 @@ import type { BuyerView } from "@/lib/market-view";
 import type { BuyerLimits } from "@/lib/orderbook";
 import { LogList } from "../components/log-list";
 import { pct, useMarket } from "../components/use-market";
+import { demoFetch } from "../components/demo-fetch";
 
 type Purchase = BuyerView["purchases"][number];
 
@@ -50,7 +51,7 @@ function LimitsForm({ buyer, onSaved }: { buyer: BuyerView; onSaved: (msg: strin
     setSaving(true);
     const { wantsText, ...rest } = form;
     const limits = { ...rest, wants: wantsText.split(",").map((w) => w.trim()).filter(Boolean) };
-    const res = await fetch("/api/buyer/limits", {
+    const res = await demoFetch("/api/buyer/limits", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ role: buyer.role, limits }),
@@ -113,7 +114,7 @@ export default function BuyerPage() {
 
   async function decide(role: string, serial: number, approve: boolean) {
     setActing(serial);
-    const res = await fetch("/api/buyer/approve", {
+    const res = await demoFetch("/api/buyer/approve", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ role, serial, approve }),

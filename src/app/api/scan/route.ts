@@ -7,10 +7,13 @@ import { CsvError, type LotInput, parseLotsCsv } from "@/lib/lots";
 import { resetMarketView } from "@/lib/market-view";
 import { seedLots } from "@/lib/seed";
 import { listScan } from "@/lib/store-agent";
+import { demoKeyRejection } from "@/lib/demo-key";
 
 export const maxDuration = 120;
 
 export async function POST(request: Request) {
+  const denied = demoKeyRejection(request);
+  if (denied) return denied;
   const scanDate = isoDate(Date.now());
   let lots: LotInput[];
   try {

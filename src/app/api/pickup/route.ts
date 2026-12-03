@@ -5,6 +5,7 @@
 import { connection } from "next/server";
 import { market } from "@/lib/market-view";
 import { confirmPickup, verifyPickup } from "@/lib/pickup";
+import { demoKeyRejection } from "@/lib/demo-key";
 
 export async function GET(request: Request) {
   await connection();
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = demoKeyRejection(request);
+  if (denied) return denied;
   const { tx } = (await request.json()) as { tx?: string };
   const result = await confirmPickup(market().ob, tx ?? "");
   return Response.json(result, { status: result.ok ? 200 : 409 });

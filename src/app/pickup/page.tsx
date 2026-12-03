@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import type { PickupCheck } from "@/lib/pickup";
+import { demoFetch } from "../components/demo-fetch";
 
 export default function PickupPage() {
   const [tx, setTx] = useState("");
@@ -24,7 +25,7 @@ export default function PickupPage() {
   async function confirm() {
     if (!check) return;
     setBusy(true);
-    const res = await fetch("/api/pickup", {
+    const res = await demoFetch("/api/pickup", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ tx: check.txId }),
