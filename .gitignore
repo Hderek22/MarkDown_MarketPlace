@@ -1,0 +1,20 @@
+# Secrets: never commit (testnet keys, API keys)
+.env*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Next.js / build output
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel
+.vercel
+
+# Logs and OS files
+npm-debug.log*
+.DS_Store
