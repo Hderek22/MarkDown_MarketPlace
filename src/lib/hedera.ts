@@ -3,7 +3,7 @@
  * Env is read lazily so scripts can load .env.local first (Next.js loads it on its own).
  * Testnet only, never mainnet.
  */
-import { AccountId, Client, PrivateKey } from "@hiero-ledger/sdk";
+import { AccountId, Client, Hbar, PrivateKey, TransferTransaction } from "@hiero-ledger/sdk";
 
 export const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
 export const HASHSCAN = "https://hashscan.io/testnet";
@@ -35,7 +35,8 @@ export function account(role: Role): Account {
 /** Testnet client that signs and pays as the given role. Call client.close() when done. */
 export function clientFor(role: Role): Client {
   const acct = account(role);
-  return Client.forTestnet().setOperator(acct.id, acct.key);
+  // The SDK's default cap (2 HBAR) is below the cost of a batch NFT mint (~0.4 HBAR per NFT).
+  return Client.forTestnet().setOperator(acct.id, acct.key).setDefaultMaxTransactionFee(new Hbar(20));
 }
 
 /** Testnet client with the operator paying fees. Call client.close() when done. */
@@ -73,4 +74,27 @@ export async function readTopicMessages(topicId: string, afterSeq = 0): Promise<
 /** HashScan link for a transaction ID like 0.0.123@1700000000.123456789. */
 export function hashscanTx(transactionId: string): string {
   return `${HASHSCAN}/transaction/${transactionId}`;
+}
+
+export async function hbarBalance(accountId: string): Promise<number> {
+  const body = await mirrorGet<{ balance: { balance: number } }>(`/accounts/${accountId}`);
+  return body.balance.balance / 1e8;
+}
+
+/** Top up a role's account from the operator when it falls below minHbar. Returns HBAR sent (0 if none). */
+export async function ensureBalance(role: Role, minHbar: number, topUpHbar: number): Promise<number> {
+  const target = account(role);
+  if ((await hbarBalance(target.id.toString())) >= minHbar) return 0;
+  const client = operatorClient();
+  try {
+    const tx = await new TransferTransaction()
+      .addHbarTransfer(account("HEDERA").id, new Hbar(-topUpHbar))
+      .addHbarTransfer(target.id, new Hbar(topUpHbar))
+      .setTransactionMemo(`top up ${role.toLowerCase()} for fees`)
+      .execute(client);
+    await tx.getReceipt(client);
+    return topUpHbar;
+  } finally {
+    client.close();
+  }
 }

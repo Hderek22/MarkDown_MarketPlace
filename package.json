@@ -10,7 +10,8 @@
     "setup:accounts": "tsx scripts/setup-accounts.ts",
     "chain-proof": "tsx scripts/chain-proof.ts",
     "agent-proof": "tsx scripts/agent-proof.ts",
-    "seed": "tsx scripts/seed-lots.ts"
+    "seed": "tsx scripts/seed-lots.ts",
+    "store:list": "tsx scripts/store-list.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",
