@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "setup:accounts": "tsx scripts/setup-accounts.ts",
-    "chain-proof": "tsx scripts/chain-proof.ts"
+    "chain-proof": "tsx scripts/chain-proof.ts",
+    "agent-proof": "tsx scripts/agent-proof.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",

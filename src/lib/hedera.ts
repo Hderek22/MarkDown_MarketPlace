@@ -32,10 +32,15 @@ export function account(role: Role): Account {
   };
 }
 
+/** Testnet client that signs and pays as the given role. Call client.close() when done. */
+export function clientFor(role: Role): Client {
+  const acct = account(role);
+  return Client.forTestnet().setOperator(acct.id, acct.key);
+}
+
 /** Testnet client with the operator paying fees. Call client.close() when done. */
 export function operatorClient(): Client {
-  const op = account("HEDERA");
-  return Client.forTestnet().setOperator(op.id, op.key);
+  return clientFor("HEDERA");
 }
 
 export async function mirrorGet<T>(path: string): Promise<T> {
