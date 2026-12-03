@@ -47,7 +47,7 @@ export interface LogRow {
   buyerName: string;
   serial: number;
   title: string;
-  action: DecisionAction | "settled";
+  action: DecisionAction | "settled" | "data";
   by: "agent" | "rules" | "human" | "store";
   text: string;
   url: string | null;
@@ -139,7 +139,7 @@ export async function marketView(): Promise<MarketView> {
 
   const log: LogRow[] = ob.log
     .map((m) => {
-      const title = titles.get(lotKey(m.tokenId, m.serial)) ?? `lot #${m.serial}`;
+      const title = m.type === "data" ? m.item : (titles.get(lotKey(m.tokenId, m.serial)) ?? `lot #${m.serial}`);
       if (m.type === "settlement") {
         return {
           seq: m.seq,
@@ -151,6 +151,19 @@ export async function marketView(): Promise<MarketView> {
           by: "store" as const,
           text: `Paid ${m.priceHbar} ℏ at ${Math.round(m.markdown * 100)}% off: ${m.storeHbar} ℏ to store, ${m.feeHbar} ℏ platform fee`,
           url: hashscanTx(m.txId),
+        };
+      }
+      if (m.type === "data") {
+        return {
+          seq: m.seq,
+          simTime: m.simTime,
+          buyerName: m.buyerName,
+          serial: 0,
+          title: m.item,
+          action: "data" as const,
+          by: "agent" as const,
+          text: `Paid ${m.priceHbar} ℏ over x402 for demand data: ${m.summary}`,
+          url: hashscanTx(m.paymentTxId),
         };
       }
       return { seq: m.seq, simTime: m.simTime, buyerName: m.buyerName, serial: m.serial, title, action: m.action, by: m.by, text: m.reason, url: null };

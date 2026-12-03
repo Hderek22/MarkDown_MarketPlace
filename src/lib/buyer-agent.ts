@@ -9,6 +9,9 @@
  * - The tools re-check every rule before paying, so the LLM cannot buy outside the limits.
  * - Lots above the approval threshold wait for a human (buyer page), never auto-buy.
  *
+ * - Before deciding, the agent pays (x402, 0.05 HBAR) for a demand signal per item: how past lots of
+ *   that item sold at each markdown. Once per item per session; if it fails, the agent decides without it.
+ *
  * Tools come from a custom Agent Kit plugin: settle_lot and pass_lot.
  */
 import { anthropic } from "@ai-sdk/anthropic";
@@ -21,10 +24,11 @@ import { BUYERS, type BuyerProfile, buyerAccountId, checkLimits, limitsFor, want
 import { DAY_MS, simNow } from "./clock";
 import { clientFor, hashscanTx } from "./hedera";
 import { lotKey, lotTitle } from "./lots";
-import { type DecisionAction, type DecisionMsg, type LotState, type OrderBook, postMessage } from "./orderbook";
+import { type DataPurchaseMsg, type DecisionAction, type DecisionMsg, type LotState, type OrderBook, postMessage } from "./orderbook";
 import { markdownFor, priceLot } from "./pricing";
 import { settleLot } from "./settlement";
 import { AGENT_MODEL } from "./store-agent";
+import { buyDemandSignal } from "./x402";
 
 type Log = (line: string) => void;
 
@@ -175,10 +179,53 @@ export function buyerPlugin(deps: ToolDeps): Plugin {
   };
 }
 
+// ---------- Paid data (x402) ----------
+
+/** Demand summaries bought this session, keyed buyer|session|item. A failed purchase is not retried. */
+const g = globalThis as unknown as { __demand?: Map<string, string | null> };
+const demandBought = (g.__demand ??= new Map());
+
+/** The demand summary for each item, buying it over x402 the first time this session. */
+async function demandFor(ob: OrderBook, profile: BuyerProfile, items: string[], log: Log): Promise<Map<string, string | null>> {
+  const buyer = buyerAccountId(profile.role);
+  const out = new Map<string, string | null>();
+  for (const item of items) {
+    const key = `${buyer}|${ob.clockSeq}|${item.toLowerCase()}`;
+    if (!demandBought.has(key)) {
+      try {
+        const paid = await buyDemandSignal(profile, item);
+        demandBought.set(key, paid.signal.summary);
+        const msg: DataPurchaseMsg = {
+          type: "data",
+          buyer,
+          buyerName: profile.name,
+          item,
+          priceHbar: paid.priceHbar,
+          paymentTxId: paid.txId,
+          summary: paid.signal.summary.slice(0, 400),
+          simTime: new Date(simNow(ob.clock!)).toISOString(),
+        };
+        const client = clientFor(profile.role);
+        try {
+          await postMessage(client, msg);
+        } finally {
+          client.close();
+        }
+        log(`${profile.name}: paid ${paid.priceHbar} ℏ (x402) for demand data on ${item}: ${hashscanTx(paid.txId)}`);
+      } catch (err) {
+        demandBought.set(key, null);
+        log(`${profile.name}: demand data for ${item} unavailable, deciding without it (${(err as Error).message.slice(0, 160)})`);
+      }
+    }
+    out.set(item, demandBought.get(key) ?? null);
+  }
+  return out;
+}
+
 // ---------- The agent run ----------
 
 /** What the agent is told about one lot it may buy. */
-function describeLot(ob: OrderBook, lot: LotState, limits: ReturnType<typeof limitsFor>, needsApproval: boolean) {
+function describeLot(ob: OrderBook, lot: LotState, limits: ReturnType<typeof limitsFor>, needsApproval: boolean, demand: string | null) {
   const clock = ob.clock!;
   const now = simNow(clock);
   const p = priceLot(lot.listing, now);
@@ -206,6 +253,7 @@ function describeLot(ob: OrderBook, lot: LotState, limits: ReturnType<typeof lim
         : `${Math.round(nextMarkdown * 100)}% off (~${nextHbar} ℏ) in ${secondsToNext}s` +
           (nextDays < limits.minDaysLeft ? ", but that is below your minimum days left, so you could not buy it then" : ""),
     otherBuyersWantingThisItem: rivals,
+    pastDemandPaidData: demand ?? "not available",
   };
 }
 
@@ -248,6 +296,7 @@ export async function runBuyerAgent(ob: OrderBook, profile: BuyerProfile, decide
         context: { mode: AgentMode.AUTONOMOUS, accountId: buyer },
       },
     });
+    const demand = await demandFor(ob, profile, [...new Set(candidates.map((c) => c.lot.listing.item))], log);
     const spent = ob.spentHbar(buyer);
     const facts = {
       buyer: profile.name,
@@ -255,7 +304,7 @@ export async function runBuyerAgent(ob: OrderBook, profile: BuyerProfile, decide
       fulfillment: limits.fulfillment,
       budgetLeftHbar: Math.round((limits.budgetHbar - spent) * 100) / 100,
       autoBuyLimitHbar: limits.approvalAboveHbar,
-      lots: candidates.map((c) => describeLot(ob, c.lot, limits, c.needsApproval)),
+      lots: candidates.map((c) => describeLot(ob, c.lot, limits, c.needsApproval, demand.get(c.lot.listing.item) ?? null)),
     };
 
     const result = await generateText({
@@ -267,7 +316,8 @@ export async function runBuyerAgent(ob: OrderBook, profile: BuyerProfile, decide
         "Every lot below already passes the buyer's limits. Prices fall each store day (a descending-price " +
         "auction): full price, then 25%, 50% and 70% off on the last day, then the lot expires. Waiting gets a " +
         "lower price but risks another buyer taking the lot or the lot expiring. Get the shopping list as cheaply " +
-        "as possible without losing lots you need. A lot marked needsHumanApprovalAtThisPrice will be sent to a " +
+        "as possible without losing lots you need. pastDemandPaidData (bought over x402) shows how earlier lots of " +
+        "the same item sold: if most sold before the deeper markdowns, waiting is riskier. A lot marked needsHumanApprovalAtThisPrice will be sent to a " +
         "person rather than paid; you may request that now or wait for a cheaper price that you can buy alone. " +
         "Make exactly one tool call per lot: settle_lot to buy (or request approval), or pass_lot to wait or skip. " +
         "Each reason is one plain line under 110 characters that a store manager understands, with the numbers " +

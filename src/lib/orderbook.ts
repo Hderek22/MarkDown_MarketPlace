@@ -94,7 +94,19 @@ export interface PickupMsg {
   at: string; // real time, ISO
 }
 
-export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg | LimitsMsg | DecisionMsg | SettlementMsg | PickupMsg;
+/** Posted by a buyer after its agent pays for data over x402 (the payment itself is a separate transfer). */
+export interface DataPurchaseMsg {
+  type: "data";
+  buyer: string;
+  buyerName: string;
+  item: string;
+  priceHbar: number;
+  paymentTxId: string;
+  summary: string; // what the data said, as given to the agent
+  simTime: string;
+}
+
+export type OrderBookMsg = ClockMsg | ListingMsg | PriceMsg | LimitsMsg | DecisionMsg | SettlementMsg | PickupMsg | DataPurchaseMsg;
 
 export function orderBookTopicId(): string {
   const id = process.env.ORDERBOOK_TOPIC_ID;
@@ -134,7 +146,7 @@ export class OrderBook {
   clockSeq = 0;
   lots = new Map<string, LotState>(); // current session only, keyed tokenId/serial
   limits = new Map<string, LimitsMsg & Seq>(); // latest per buyer; carries across sessions
-  log: ((DecisionMsg | SettlementMsg) & Seq)[] = []; // current session's audit trail, oldest first
+  log: ((DecisionMsg | SettlementMsg | DataPurchaseMsg) & Seq)[] = []; // current session's audit trail, oldest first
   // Kept across sessions: a buyer may pick up after the store has started a new scan.
   listingsAll = new Map<string, ListingMsg>(); // keyed tokenId/serial
   settlementsByTx = new Map<string, SettlementMsg & Seq>();
@@ -144,9 +156,11 @@ export class OrderBook {
 
   /** Fetch messages newer than the last one seen and apply them. Returns how many were new. */
   async sync(): Promise<number> {
-    if (this.lastSeq === 0) return this.initialLoad();
-    return this.syncFrom();
+    // One sync at a time: two overlapping syncs would apply the same messages twice.
+    this.syncing ??= (this.lastSeq === 0 ? this.initialLoad() : this.syncFrom()).finally(() => (this.syncing = undefined));
+    return this.syncing;
   }
+  private syncing?: Promise<number>;
 
   /** First load: fetch the whole history in parallel 100-message ranges, then apply in order. */
   private async initialLoad(): Promise<number> {
@@ -248,6 +262,9 @@ export class OrderBook {
       }
       case "pickup":
         this.pickupsByTx.set(msg.settlementTxId, { ...msg, seq });
+        break;
+      case "data":
+        if (this.clock) this.log.push({ ...msg, seq });
         break;
     }
   }

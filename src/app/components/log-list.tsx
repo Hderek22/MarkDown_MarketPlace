@@ -10,6 +10,7 @@ const ACTION_STYLE: Record<string, string> = {
   skip: "bg-zinc-100 text-zinc-600",
   rejected: "bg-zinc-200 text-zinc-700",
   failed: "bg-red-100 text-red-800",
+  data: "bg-violet-100 text-violet-800",
 };
 
 const BY_LABEL: Record<string, string> = { agent: "agent", rules: "guardrail", human: "person", store: "store" };
@@ -28,7 +29,7 @@ export function LogList({ rows, hideRules = false, limit }: { rows: LogRow[]; hi
           </span>
           <span className="font-medium">{r.buyerName}</span>
           <span className="text-zinc-500">
-            #{r.serial} {r.title} · {BY_LABEL[r.by] ?? r.by}
+            {r.serial ? `#${r.serial} ` : ""}{r.title} · {BY_LABEL[r.by] ?? r.by}
           </span>
           <span className="basis-full pl-[5.5rem] text-zinc-800">
             {r.text}

@@ -15,13 +15,17 @@
     "store:clock": "tsx scripts/store-clock.ts",
     "fund": "tsx scripts/fund-demo.ts",
     "market": "tsx scripts/market-run.ts",
-    "limits:reset": "tsx scripts/reset-limits.ts"
+    "limits:reset": "tsx scripts/reset-limits.ts",
+    "x402-proof": "tsx scripts/x402-proof.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",
     "@hashgraph/hedera-agent-kit": "4.2.0",
     "@hashgraph/hedera-agent-kit-ai-sdk": "2.1.0",
     "@hiero-ledger/sdk": "2.91.0",
+    "@x402/core": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "@x402/hedera": "2.33.0",
     "ai": "7.0.188",
     "next": "16.5.0",
     "qrcode": "1.5.4",
@@ -41,5 +45,10 @@
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "@x402/hedera": {
+      "@hiero-ledger/sdk": "$@hiero-ledger/sdk"
+    }
   }
 }
