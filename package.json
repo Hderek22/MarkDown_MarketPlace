@@ -50,5 +50,8 @@
     "@x402/hedera": {
       "@hiero-ledger/sdk": "$@hiero-ledger/sdk"
     }
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
