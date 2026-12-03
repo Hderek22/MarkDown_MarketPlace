@@ -22,3 +22,4 @@ All code in this repo was written during the event, starting from an empty repo.
 - The product, the full loop, the stack and the milestone order (see `CLAUDE.md`).
 - Renaming the plan file to `CLAUDE.md` so Claude Code loads it every session.
 - Building Milestone 1 one step at a time, with a commit after each working step.
+- Using Claude Sonnet 5.5 (`claude-sonnet-5-5`) as the model for the store and buyer agents.
