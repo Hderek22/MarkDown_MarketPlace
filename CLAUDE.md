@@ -3,9 +3,27 @@
 Solo build for ETHGlobal's Agentic Markets hackathon. Hedera testnet only.
 Submission due Sunday Dec 6, 12:00 PM ET (17:00 UTC). Target: submit by 11:00 AM ET.
 
+## Prize track: Hedera "Smartest DeFi"
+
+Qualification (all required):
+- An AI agent that decides on and executes at least one DeFi action on Hedera (trade, order, deposit, repayment or vote). Ours: the buyer agent reads the on-chain order book, decides against its limits, and executes an atomic trade (HBAR for a lot token).
+- Public GitHub repo with a README covering setup, architecture and **how the agent makes its decisions**.
+- Demo video, 5 minutes or less, showing the agent making a decision and acting on it.
+
+Extra points, and where we cover them:
+- Reacts to live data or on-chain events: buyer agents watch new listings and price drops on the HCS topic.
+- Guardrails: buyer limits are spending limits; purchases above a set HBAR amount wait for human approval.
+- Decision audit trail on HCS: every decision and its one-line reason is posted to the topic.
+- Multiple agents coordinating or competing: two buyer agents compete for the same lot.
+- Pays for its own data via x402: buyer agent pays a small x402 fee for a data input (e.g. pickup drive time or demand signal).
+- On-chain agent identity (ERC-8004 or HCS-14): only if time allows.
+
+DeFi framing for the README and demo: tokenized real-world inventory, on-chain order book (HCS), descending-price (Dutch) auction via the markdown curve, atomic delivery-versus-payment settlement.
+
 ## What we're building
 
 A marketplace where agents buy short-dated dairy (milk and eggs) before it becomes shrink.
+MarkDown Marketplace is run as a nonprofit model, funded by a 3% platform fee on each sale.
 
 The full loop:
 
@@ -30,7 +48,9 @@ The full loop:
 - LLM: Claude via the AI SDK Anthropic provider. Hedera's quickstart shows OpenAI, so verify Claude works with the adapter first. Fall back to OpenAI if not.
 - Lots: Hedera Token Service, one token (or NFT) per lot, metadata = item, pack size, units, cost, code date.
 - Order book and audit trail: one Hedera Consensus Service topic. Listings, purchases and settlements are posted there and read via the mirror node.
-- Settlement: custom Agent Kit plugin exposing a `settle_lot` tool. One atomic transfer: HBAR buyer to store, lot token store to buyer.
+- Settlement: custom Agent Kit plugin exposing a `settle_lot` tool. One atomic transfer with three legs: buyer pays the listed price; store receives 97%; the MarkDown Marketplace account receives 3%; lot token store to buyer. All legs succeed or none do.
+- Agents act as their own accounts: the store agent runs as the store account (pays its own listing fees, is token treasury); each buyer agent runs as its buyer account.
+- x402: one paid data endpoint the buyer agent pays for before deciding.
 - Pickup QR: encodes the settlement transaction ID. The manager view scans it and confirms payment on the mirror node.
 - Scanning: CSV upload first (UPC, item, pack size, units, cost, code date). Phone camera barcode scanning in the browser only if time allows.
 - Drive time: fixed per demo buyer. No maps API.
@@ -41,35 +61,45 @@ The full loop:
 - `.env.local` holds `HEDERA_ACCOUNT_ID`, `HEDERA_PRIVATE_KEY`, buyer/store test account keys, `ANTHROPIC_API_KEY`.
 - `.env*` is in `.gitignore` from the first commit. Never log or commit keys.
 
+## Economic model
+
+- 3% platform fee on every sale, paid by the vendor out of sale proceeds. The buyer pays only the listed price; the fee is never added on top.
+- The fee goes to a dedicated MarkDown Marketplace account (separate from the store, buyer and operator accounts).
+- Do not describe the fee as a donation or as tax-deductible. Charitable write-off language belongs only to the donation offer (unsold items given to a nonprofit before the code date).
+- Describe MarkDown Marketplace as a "nonprofit model" unless it is actually registered.
+
 ## Pricing model
 
-Markdown curve by days to code date: 25% off at 3 days, 50% at 2, 70% on the last day. A simulated clock lets 3 days pass in about 2 minutes for the demo.
+Markdown curve by days to code date: 25% off at 3 days, 50% at 2, 70% on the last day. This is a descending-price (Dutch) auction: buyer agents decide whether to buy now or wait for a lower price and risk losing the lot. A simulated clock lets 3 days pass in about 2 minutes for the demo.
 
 ## Milestones (build in this order; each has a done check)
 
 1. **Chain proof (Thu evening):** script that transfers HBAR, creates a token, creates a topic, posts and reads a message. Then one agent calls one Agent Kit tool through Claude.
    Done: an agent-created token is visible on HashScan.
 2. **Scan to listing (Fri):** CSV upload, seed 5 to 8 milk and egg lots, store agent mints a token per item, posts to the topic, lowers price on the simulated clock.
-3. **First buyer (Fri):** buyer limits form + restaurant buyer agent that checks listings against limits and pays via `settle_lot`.
+3. **First buyer (Fri):** buyer limits form + restaurant buyer agent that checks listings against limits and pays via `settle_lot` (three legs, including the 3% fee). Guardrail: purchases above a set HBAR amount wait for human approval. Each decision and its reason is posted to the topic.
    Done: a scanned item goes from listing to sale on testnet with no manual step.
-4. **Second buyer (Sat AM):** large family agent; handle two buyers wanting the same lot; run the full cycle 3 times.
+4. **Second buyer (Sat AM):** large family agent; two buyers compete for the same lot (buy now vs wait for the next markdown); run the full cycle 3 times.
 5. **Pickup QR (Sat AM):** receipt with QR; manager view scans it and confirms payment.
 6. **Screens (Sat PM):** manager view (upload/scan, lots board with live prices), buyer view (limits, purchases, QR), agent log with one-line reasons per decision ("Bought 2 gallons at 45% off: 2 days left, 12 minutes away"), HashScan links, "shrink recovered" dollar counter.
 7. **Phone camera scanning (Sat PM, optional).**
-8. **Deploy + track requirements (Sat 5 to 7 PM):** Vercel deploy; add whatever the chosen Hedera prize track requires (possibly an x402 paid endpoint). Donation offer only if ahead.
-9. **Feature freeze Sat 8 PM.** Then README: problem, full loop, architecture diagram, how to run, Hedera services used and why, AI usage, all code written during the event.
+8. **Deploy + track extras (Sat 5 to 7 PM):** Vercel deploy; x402 paid data endpoint the buyer agent pays for. HCS-14 / ERC-8004 agent identity and the donation offer only if ahead.
+9. **Feature freeze Sat 8 PM.** Then README: problem, full loop, architecture diagram, how to run, **how the agents make decisions** (limits, markdown curve, buy-now-vs-wait, guardrails), economic model (3% vendor-paid fee), Hedera services used and why, AI usage, all code written during the event. Then record the demo video (5 minutes or less): an agent decides and executes a trade, with HashScan proof.
 
 ## Cut order if behind (first cut first)
 
-1. Donation offer
-2. Delivery services (pickup only)
-3. Phone camera scanning (CSV only)
-4. Live LLM decisions (rules decide, LLM writes the one-line reason)
-5. Vercel deploy (record locally)
-6. UI polish
+1. Agent identity (HCS-14 / ERC-8004)
+2. Donation offer
+3. Delivery services (pickup only)
+4. Phone camera scanning (CSV only)
+5. x402 data purchase
+6. Live LLM decisions (rules decide, LLM writes the one-line reason)
+7. Vercel deploy (record locally)
+8. UI polish
 
-Never cut: buyer limits, real testnet payments, pickup QR.
+Never cut: buyer limits, real testnet payments, 3% fee leg, decision audit trail on HCS, pickup QR, README decision section, demo video.
 
-## Open item
+## Open items
 
-The Hedera prize track and its exact requirements are not confirmed yet. Derek reads them on the ETHGlobal dashboard and will update this section.
+- Check on the ETHGlobal dashboard whether Hedera allows entering more than one of its tracks. If so, "Most Profitable Agent" is secondary (it also needs revenue from counterparties other than the builder).
+- Create the MarkDown Marketplace fee account (add a MARKET role to `scripts/setup-accounts.ts`) before building `settle_lot`.

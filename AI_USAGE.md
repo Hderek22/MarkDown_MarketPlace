@@ -28,4 +28,6 @@ All code in this repo was written during the event, starting from an empty repo.
 - Building Milestone 1 one step at a time, with a commit after each working step.
 - Using Claude Sonnet 5.5 (`claude-sonnet-5-5`) as the model for the store and buyer agents.
 - Adding the Hedera docs MCP server to the project.
+- Entering Hedera's "Smartest DeFi" track instead of "Most Profitable Agent". Claude Code compared both against the plan: Most Profitable needs revenue from counterparties other than the builder, while Smartest DeFi's extras (on-chain events, guardrails, HCS audit trail, competing agents) were mostly already planned. Derek chose Smartest DeFi.
+- Funding MarkDown Marketplace as a nonprofit model with a 3% platform fee on each sale, paid by the vendor out of sale proceeds, never added to the buyer's price. Derek dropped any tax-deduction claim for the fee.
 - Creating the operator account on the Hedera portal (ECDSA key) and creating the store and buyer accounts by script instead of by hand.
