@@ -85,7 +85,7 @@ Markdown curve by days to code date: 25% off at 3 days, 50% at 2, 70% on the las
 7. **Phone camera scanning (Sat PM, optional).**
 8. **Deploy + track extras (Sat 5 to 7 PM) — deploy and x402 done Thu:** Vercel deploy; x402 paid data endpoint the buyer agent pays for. HCS-14 / ERC-8004 agent identity and the donation offer only if ahead.
    Live at https://markdown-marketplace.vercel.app (every push to main deploys through the GitHub link; `npx vercel deploy --prod` also works). `DEMO_KEY` on Vercel gates the actions that spend HBAR; its value is `VERCEL_DEMO_KEY` in `.env.local`. `MARKET_PRIVATE_KEY` is deliberately not on Vercel. x402: `GET /api/data/demand`, 0.05 HBAR to the MARKET account, Blocky402 testnet facilitator.
-9. **Feature freeze Sat 8 PM.** Then README: problem, full loop, architecture diagram, how to run, **how the agents make decisions** (limits, markdown curve, buy-now-vs-wait, guardrails), economic model (3% vendor-paid fee), Hedera services used and why, AI usage, all code written during the event. Then record the demo video (5 minutes or less): an agent decides and executes a trade, with HashScan proof.
+9. **Feature freeze Sat 8 PM — README done Thu; demo video plan in `docs/demo-video.md`, recording pending.** Then README: problem, full loop, architecture diagram, how to run, **how the agents make decisions** (limits, markdown curve, buy-now-vs-wait, guardrails), economic model (3% vendor-paid fee), Hedera services used and why, AI usage, all code written during the event. Then record the demo video (5 minutes or less): an agent decides and executes a trade, with HashScan proof.
 
 ## Cut order if behind (first cut first)
 
