@@ -12,7 +12,7 @@
  * Tools come from a custom Agent Kit plugin: settle_lot and pass_lot.
  */
 import { anthropic } from "@ai-sdk/anthropic";
-import { AgentMode, BaseTool, type Context, type Plugin } from "@hashgraph/hedera-agent-kit";
+import { AgentMode, BaseTool, type Plugin } from "@hashgraph/hedera-agent-kit";
 import { HederaAIToolkit } from "@hashgraph/hedera-agent-kit-ai-sdk";
 import type { Client } from "@hiero-ledger/sdk";
 import { generateText, stepCountIs, wrapLanguageModel } from "ai";
@@ -163,7 +163,7 @@ export function buyerPlugin(deps: ToolDeps): Plugin {
   return {
     name: "markdown-marketplace-buyer",
     description: "Buy short-dated dairy lots on the MarkDown Marketplace order book",
-    tools: (_context: Context) => [new SettleLotTool(deps), new PassLotTool(deps)],
+    tools: () => [new SettleLotTool(deps), new PassLotTool(deps)],
   };
 }
 

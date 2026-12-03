@@ -110,6 +110,7 @@ export default function ManagerPage() {
                 <th>Price</th>
                 <th>Price (ℏ)</th>
                 <th>Cost</th>
+                <th>Sold to</th>
               </tr>
             </thead>
             <tbody>
@@ -128,6 +129,7 @@ export default function ManagerPage() {
                   <td>{usd(l.priceUsd)}</td>
                   <td>{l.markdown === null || l.priceHbar === null ? "-" : l.priceHbar.toFixed(2)}</td>
                   <td>{usd(l.costUsd)}</td>
+                  <td>{l.soldTo ?? ""}</td>
                 </tr>
               ))}
             </tbody>

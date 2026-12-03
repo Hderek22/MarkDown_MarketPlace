@@ -74,10 +74,10 @@ Markdown curve by days to code date: 25% off at 3 days, 50% at 2, 70% on the las
 
 ## Milestones (build in this order; each has a done check)
 
-1. **Chain proof (Thu evening):** script that transfers HBAR, creates a token, creates a topic, posts and reads a message. Then one agent calls one Agent Kit tool through Claude.
+1. **Chain proof (Thu evening) — done:** script that transfers HBAR, creates a token, creates a topic, posts and reads a message. Then one agent calls one Agent Kit tool through Claude.
    Done: an agent-created token is visible on HashScan.
-2. **Scan to listing (Fri):** CSV upload, seed 5 to 8 milk and egg lots, store agent mints a token per item, posts to the topic, lowers price on the simulated clock.
-3. **First buyer (Fri):** buyer limits form + restaurant buyer agent that checks listings against limits and pays via `settle_lot` (three legs, including the 3% fee). Guardrail: purchases above a set HBAR amount wait for human approval. Each decision and its reason is posted to the topic.
+2. **Scan to listing (Fri) — done Thu:** CSV upload, seed 5 to 8 milk and egg lots, store agent mints a token per item, posts to the topic, lowers price on the simulated clock.
+3. **First buyer (Fri) — done Thu:** buyer limits form + restaurant buyer agent that checks listings against limits and pays via `settle_lot` (three legs, including the 3% fee). Guardrail: purchases above a set HBAR amount wait for human approval. Each decision and its reason is posted to the topic.
    Done: a scanned item goes from listing to sale on testnet with no manual step.
 4. **Second buyer (Sat AM):** large family agent; two buyers compete for the same lot (buy now vs wait for the next markdown); run the full cycle 3 times.
 5. **Pickup QR (Sat AM):** receipt with QR; manager view scans it and confirms payment.
