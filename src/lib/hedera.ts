@@ -1,0 +1,71 @@
+/**
+ * Shared Hedera helpers: testnet client, account keys from env, mirror node reads.
+ * Env is read lazily so scripts can load .env.local first (Next.js loads it on its own).
+ * Testnet only, never mainnet.
+ */
+import { AccountId, Client, PrivateKey } from "@hiero-ledger/sdk";
+
+export const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
+export const HASHSCAN = "https://hashscan.io/testnet";
+
+export type Role = "HEDERA" | "STORE" | "BUYER";
+
+export interface Account {
+  id: AccountId;
+  key: PrivateKey;
+}
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set in .env.local`);
+  return value;
+}
+
+/** Account ID and private key for a role. HEDERA is the operator that pays fees. */
+export function account(role: Role): Account {
+  const raw = requireEnv(`${role}_PRIVATE_KEY`);
+  // The operator's key type comes from HEDERA_KEY_TYPE; store and buyer keys are always ECDSA (setup script).
+  const ed25519 = role === "HEDERA" && process.env.HEDERA_KEY_TYPE?.toUpperCase() === "ED25519";
+  return {
+    id: AccountId.fromString(requireEnv(`${role}_ACCOUNT_ID`)),
+    key: ed25519 ? PrivateKey.fromStringED25519(raw) : PrivateKey.fromStringECDSA(raw),
+  };
+}
+
+/** Testnet client with the operator paying fees. Call client.close() when done. */
+export function operatorClient(): Client {
+  const op = account("HEDERA");
+  return Client.forTestnet().setOperator(op.id, op.key);
+}
+
+export async function mirrorGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${MIRROR}${path}`);
+  if (!res.ok) throw new Error(`Mirror node ${path} failed: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export interface TopicMessage {
+  sequenceNumber: number;
+  consensusTimestamp: string;
+  text: string;
+}
+
+/** Messages on a topic in order, decoded from base64. */
+export async function readTopicMessages(topicId: string, afterSeq = 0): Promise<TopicMessage[]> {
+  const body = await mirrorGet<{
+    messages: { sequence_number: number; consensus_timestamp: string; message: string }[];
+  }>(
+    // The mirror node rejects sequencenumber=gt:0, so filter only when resuming.
+    `/topics/${topicId}/messages?order=asc&limit=100${afterSeq > 0 ? `&sequencenumber=gt:${afterSeq}` : ""}`,
+  );
+  return body.messages.map((m) => ({
+    sequenceNumber: m.sequence_number,
+    consensusTimestamp: m.consensus_timestamp,
+    text: Buffer.from(m.message, "base64").toString("utf8"),
+  }));
+}
+
+/** HashScan link for a transaction ID like 0.0.123@1700000000.123456789. */
+export function hashscanTx(transactionId: string): string {
+  return `${HASHSCAN}/transaction/${transactionId}`;
+}

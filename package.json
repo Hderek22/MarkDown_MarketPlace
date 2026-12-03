@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "setup:accounts": "tsx scripts/setup-accounts.ts"
+    "setup:accounts": "tsx scripts/setup-accounts.ts",
+    "chain-proof": "tsx scripts/chain-proof.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",
