@@ -188,7 +188,7 @@ flowchart LR
 
 | Service | Used for | Why |
 | --- | --- | --- |
-| **Token Service (HTS)** | One NFT per lot in a single "MarkDown Lots" collection; the store is treasury and supply key | A lot becomes a transferable claim that can settle atomically with the payment. Minting an NFT costs about 0.4 ℏ, against about 20 ℏ for a new token per lot. The NFT metadata holds a compact lot record (`MDLOT|upc|code date|units|retail cents`). |
+| **Token Service (HTS)** | One NFT per lot in a single "MarkDown Lots" collection; the store is treasury and supply key | A lot becomes a transferable claim that can settle atomically with the payment. Minting an NFT costs about 0.4 ℏ, against about 20 ℏ for a new token per lot. The NFT metadata holds a compact lot record (`MDLOT\|upc\|code date\|units\|retail cents`). |
 | **Consensus Service (HCS)** | The order book and the audit trail: one topic, 8 message types | Ordered, timestamped and public, at a fraction of a cent per message. Buyer limits and every decision are verifiable after the fact. |
 | **Crypto transfer** | Settlement (HBAR and NFT in one transaction) and x402 payments | All legs or none, with no escrow contract. |
 | **Mirror node** | Reading the order book, verifying pickups, live USD/HBAR rate | Free, public reads; pickup checks don't depend on our own records. |
