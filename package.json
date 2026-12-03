@@ -11,7 +11,8 @@
     "chain-proof": "tsx scripts/chain-proof.ts",
     "agent-proof": "tsx scripts/agent-proof.ts",
     "seed": "tsx scripts/seed-lots.ts",
-    "store:list": "tsx scripts/store-list.ts"
+    "store:list": "tsx scripts/store-list.ts",
+    "store:clock": "tsx scripts/store-clock.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.113",

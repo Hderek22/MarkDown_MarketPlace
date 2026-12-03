@@ -13,10 +13,10 @@ import { coreTokenPlugin } from "@hashgraph/hedera-agent-kit/plugins";
 import { HederaAIToolkit } from "@hashgraph/hedera-agent-kit-ai-sdk";
 import { generateText, stepCountIs, wrapLanguageModel } from "ai";
 import { type SimClock, startClock, simNow } from "./clock";
-import { account, clientFor, ensureBalance, mirrorGet } from "./hedera";
+import { account, clientFor, ensureBalance, mirrorGetFresh } from "./hedera";
 import { type ListedLot, type LotInput, lotMetadata, lotTitle } from "./lots";
-import { type ClockMsg, type ListingMsg, type PriceMsg, postMessage } from "./orderbook";
-import { daysLeft, priceLot, usdPerHbar, usdToTinybar } from "./pricing";
+import { type ClockMsg, type ListingMsg, type OrderBook, type PriceMsg, postMessage } from "./orderbook";
+import { daysLeft, markdownFor, priceLot, usdPerHbar, usdToTinybar } from "./pricing";
 
 export const AGENT_MODEL = "claude-sonnet-5-5";
 const MINT_BATCH = 10; // Hedera limit per mint transaction
@@ -74,7 +74,7 @@ async function mintLots(lots: LotInput[], log: Log): Promise<ListedLot[]> {
     const listed: ListedLot[] = [];
     const unclaimed = new Map(metas.map((m, i) => [m, i]));
     for (const serial of serials) {
-      const nft = await mirrorGet<{ metadata: string }>(`/tokens/${tokenId}/nfts/${serial}`);
+      const nft = await mirrorGetFresh<{ metadata: string }>(`/tokens/${tokenId}/nfts/${serial}`);
       const meta = Buffer.from(nft.metadata, "base64").toString("utf8");
       const i = unclaimed.get(meta);
       if (i === undefined) throw new Error(`Serial ${serial} has unexpected metadata "${meta}"`);
@@ -102,6 +102,47 @@ export async function priceMessage(lot: ListedLot, clock: SimClock, rate?: numbe
     priceHbar: p.priceUsd === null ? null : Math.round(Number(usdToTinybar(p.priceUsd, usdHbar)) / 1e6) / 100,
     usdPerHbar: usdHbar,
   };
+}
+
+/**
+ * Post a new price for every lot whose days-left changed since its last posted price
+ * (25% -> 50% -> 70% off -> expired). Deterministic: the markdown curve decides, not the LLM.
+ * `posted` remembers what this process already posted, so mirror-node lag can't cause duplicates.
+ * Returns the messages posted.
+ */
+export async function postPriceDrops(ob: OrderBook, posted: Map<string, number>, log: Log = console.log) {
+  await ob.sync();
+  if (!ob.clock) return [];
+  const clock = ob.clock;
+  const now = simNow(clock);
+  const due = [...ob.lots.entries()].filter(([key, lot]) => {
+    const last = posted.get(key) ?? lot.price?.daysLeft;
+    if (last === undefined) return true;
+    // Post only when the markdown tier changes (or the lot expires), not on every day boundary.
+    return last > 0 && markdownFor(daysLeft(lot.listing.codeDate, now)) !== markdownFor(last);
+  });
+  if (due.length === 0) return [];
+
+  const rate = await usdPerHbar();
+  const client = clientFor("STORE");
+  try {
+    return await Promise.all(
+      due.map(async ([key, lot]) => {
+        const price = await priceMessage(lot.listing, clock, rate);
+        posted.set(key, price.daysLeft);
+        await postMessage(client, price);
+        log(
+          `${price.simTime.slice(0, 16).replace("T", " ")} #${lot.listing.serial} ${lotTitle(lot.listing)}: ` +
+            (price.markdown === null
+              ? "expired, off sale"
+              : `${price.daysLeft} day${price.daysLeft === 1 ? "" : "s"} left, ${Math.round(price.markdown * 100)}% off = ${price.priceHbar} ℏ`),
+        );
+        return price;
+      }),
+    );
+  } finally {
+    client.close();
+  }
 }
 
 /** Full scan-to-listing: start a new session, mint, list and post opening prices. */

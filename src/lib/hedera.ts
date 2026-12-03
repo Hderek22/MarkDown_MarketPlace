@@ -50,6 +50,19 @@ export async function mirrorGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * Like mirrorGet, but for something just written on chain: the mirror node lags consensus by a few
+ * seconds, so retry on 404 for up to ~20 seconds.
+ */
+export async function mirrorGetFresh<T>(path: string, tries = 10): Promise<T> {
+  for (let i = 1; ; i++) {
+    const res = await fetch(`${MIRROR}${path}`);
+    if (res.ok) return (await res.json()) as T;
+    if (res.status !== 404 || i >= tries) throw new Error(`Mirror node ${path} failed: HTTP ${res.status}`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
 export interface TopicMessage {
   sequenceNumber: number;
   consensusTimestamp: string;
