@@ -1,5 +1,5 @@
 /**
- * POST /api/scan  body: scan CSV text (text/csv), or empty with ?demo=1 for the generated demo lots.
+ * POST /api/scan  body: scan CSV text (text/csv), or empty with ?demo=1 (8 demo lots) or ?demo=quick (3).
  * Runs the store agent: mints one NFT per lot, starts a session, posts listings. Returns the log.
  */
 import { isoDate } from "@/lib/clock";
@@ -14,7 +14,8 @@ export async function POST(request: Request) {
   const scanDate = isoDate(Date.now());
   let lots: LotInput[];
   try {
-    lots = new URL(request.url).searchParams.get("demo") ? seedLots(scanDate) : parseLotsCsv(await request.text());
+    const demo = new URL(request.url).searchParams.get("demo");
+    lots = demo ? seedLots(scanDate, demo === "quick") : parseLotsCsv(await request.text());
   } catch (err) {
     if (err instanceof CsvError) return Response.json({ error: err.message }, { status: 400 });
     throw err;

@@ -29,12 +29,12 @@ export default function ManagerPage() {
     };
   }, []);
 
-  async function scan(body: string | null) {
+  async function scan(body: string | null, quick = false) {
     setBusy(true);
     setError(null);
     setLog(["Store agent is minting lots..."]);
     try {
-      const res = await fetch(body === null ? "/api/scan?demo=1" : "/api/scan", {
+      const res = await fetch(body === null ? `/api/scan?demo=${quick ? "quick" : "1"}` : "/api/scan", {
         method: "POST",
         headers: { "content-type": "text/csv" },
         body: body ?? "",
@@ -71,6 +71,9 @@ export default function ManagerPage() {
         </label>
         <button className="rounded border px-3 py-2 text-sm" disabled={busy} onClick={() => scan(null)}>
           Scan demo lots
+        </button>
+        <button className="rounded border px-3 py-2 text-sm" disabled={busy} onClick={() => scan(null, true)}>
+          Quick scan (3 lots)
         </button>
         <span className="text-xs text-zinc-500">CSV columns: upc,item,pack_size,units,cost,retail,code_date</span>
       </section>

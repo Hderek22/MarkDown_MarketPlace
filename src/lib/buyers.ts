@@ -26,8 +26,8 @@ export const BUYERS: BuyerProfile[] = [
       minDaysLeft: 1,
       maxDriveMinutes: 20,
       fulfillment: "pickup",
-      budgetHbar: 300,
-      approvalAboveHbar: 150,
+      budgetHbar: 150,
+      approvalAboveHbar: 75,
     },
   },
   {
@@ -40,8 +40,8 @@ export const BUYERS: BuyerProfile[] = [
       minDaysLeft: 2, // a family needs time to use it up: never buys on the last day
       maxDriveMinutes: 15,
       fulfillment: "pickup",
-      budgetHbar: 250,
-      approvalAboveHbar: 200,
+      budgetHbar: 125,
+      approvalAboveHbar: 100,
     },
   },
 ];
