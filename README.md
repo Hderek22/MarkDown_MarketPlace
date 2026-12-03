@@ -143,6 +143,17 @@ MarkDown Marketplace runs as a **nonprofit model**, funded by a **3% platform fe
 - The paid demand data (0.05 ℏ per call) is a second, small income stream to the same account.
 - The store recovers cost on stock it would otherwise throw away. The `shrink recovered` counter on every screen totals it.
 
+## Path to real money
+
+The demo runs on testnet HBAR. A production version would let shoppers pay with ordinary dollars, without the marketplace ever holding their money:
+
+1. **Price and settle in USDC.** USDC is a dollar stablecoin issued natively on Hedera as a token. A $5.69 lot would cost 5.69 USDC: no HBAR price swings, and the store receives something it can turn back into dollars. In the code, the settlement's three HBAR legs become USDC token legs, and accounts associate with the USDC token. The x402 package used here already supports USDC on Hedera.
+2. **Buyers fund their own accounts through a fiat on-ramp.** A buyer pays by card or bank transfer with a regulated on-ramp provider, and the USDC lands in the buyer's own Hedera account. The on-ramp handles identity checks and card disputes; MarkDown Marketplace never touches dollars.
+3. **Agents spend under an on-chain allowance.** The buyer grants the agent's key an allowance (HIP-336) up to a set amount. The agent can't spend beyond it, so the budget is enforced by Hedera itself, on top of the guardrails in our code. The buyer keeps control of the account and can lower or revoke the allowance at any time.
+4. **Buyers fund once and spend many times.** Card fees (typically a percentage plus a fixed amount per charge) are heavy on a $3 lot. A buyer tops up a balance once, and the agent spends it across many small purchases.
+
+We deliberately avoided a model where the marketplace takes card payments and buys on the shopper's behalf. Holding customers' funds brings money-transmission licensing and compliance duties. A card payment can also be disputed after the on-chain sale is final and the lot has been picked up.
+
 ---
 
 ## Architecture
