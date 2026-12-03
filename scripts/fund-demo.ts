@@ -30,6 +30,8 @@ async function send(from: Role, to: Role, hbar: number, memo: string) {
 }
 
 async function main() {
+  // Read the store's spare HBAR once and count it down here: the mirror node lags the transfers below.
+  let storeSpare = Math.floor(((await hbarBalance(account("STORE").id.toString())) - STORE_KEEP_HBAR) * 100) / 100;
   for (const buyer of BUYERS) {
     const id = account(buyer).id.toString();
     let need = BUYER_TARGET_HBAR - (await hbarBalance(id));
@@ -37,10 +39,10 @@ async function main() {
       console.log(`${buyer} ${id} already has ${BUYER_TARGET_HBAR}+ ℏ`);
       continue;
     }
-    const storeSpare = (await hbarBalance(account("STORE").id.toString())) - STORE_KEEP_HBAR;
-    const fromStore = Math.max(0, Math.min(need, Math.floor(storeSpare * 100) / 100));
+    const fromStore = Math.max(0, Math.min(need, storeSpare));
     if (fromStore > 0) {
       await send("STORE", buyer, fromStore, "demo reset: recycle sales proceeds");
+      storeSpare -= fromStore;
       console.log(`${buyer}: +${fromStore} ℏ recycled from store proceeds`);
       need -= fromStore;
     }
