@@ -6,7 +6,12 @@ The track requires showing **an agent making a decision and acting on it**, with
 
 1. `npm run fund`: buyers at 200 ℏ, store at 40 ℏ.
 2. Use the live site, https://markdown-marketplace.vercel.app. Make sure nothing else drives the market: no `npm run market`, and no local dev tab open.
-3. In the recording browser, open three tabs: `/manager`, `/log` and `/buyer`. Enter the demo key once (it's `VERCEL_DEMO_KEY` in `.env.local`), for example by saving limits on `/buyer`.
+3. In the recording browser, open three tabs: `/manager`, `/log` and `/buyer`. Then save the demo key in that browser so no popup appears during the recording:
+   - There's no field for the key. The site asks for it the first time you do something that spends HBAR.
+   - On `/buyer`, click **Save limits** without changing anything. A browser popup asks for the demo key.
+   - Paste the value of `VERCEL_DEMO_KEY` from `.env.local` and click OK. The limits save, and the browser remembers the key for this site.
+   - If you mistype it, the popup comes back on your next action; paste it again.
+   - The key is stored per browser. Use the same browser (and not a private window) for the recording.
 4. Have a phone ready to scan the receipt QR, and a HashScan tab for the order-book topic.
 5. Do one full rehearsal run first. It costs about 3 ℏ.
 
