@@ -45,3 +45,4 @@ All code in this repo was written during the event, starting from an empty repo.
 - Deploying with the Vercel CLI and piping the keys in from `.env.local`, rather than pasting them in the dashboard or sending them through the chat connector.
 - A demo key on the public deployment: anyone can watch, but only holders of the key can run actions that spend testnet HBAR.
 - Creating the operator account on the Hedera portal (ECDSA key) and creating the store and buyer accounts by script instead of by hand.
+- A 3-minute demo video (ETHGlobal asks for 2 to 4 minutes). Claude Code rescaled the shot list to 3:00, trimmed the spoken lines to fit, and added stopwatch checkpoints; the wait between scan and sale is cut in editing.
