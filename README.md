@@ -3,7 +3,7 @@
 **AI agents buy short-dated milk and eggs before they become shrink, and settle on Hedera.**
 
 - Live demo (Hedera testnet): https://markdown-marketplace.vercel.app
-- Demo video: uploaded with the ETHGlobal submission
+- ETHGlobal showcase and demo video: https://ethglobal.com/showcase/markdown-marketplace-8pkuz
 - Built for ETHGlobal Agentic Markets, Hedera track **"Smartest DeFi"**
 
 Grocery stores throw away dairy that reaches its code date ("shrink"). They mark it down first, but the right buyer is rarely in the aisle at the right moment. MarkDown Marketplace lets the dairy manager scan those items once. Buyer agents for restaurants, large families and discount grocers then watch the price fall, decide when to buy within limits their owners set, and pay on chain. The buyer picks up with a QR receipt that the store verifies against Hedera.
